@@ -9,6 +9,8 @@ Without `--league` both leagues are loaded, NFL first and then NCAAF.
 
 The college run (`--league ncaaf`) also rebuilds the Career page's member tables
 (`database/career.py`) after loading, so the NFL ingestion must come first when both run.
+The NFL run rebuilds the stored season medians behind the NFL TPS Proportion % baseline
+(`database/nfl_baseline.py`) that the college charts draw.
 
 Strict: a sheet that lacks any column the tables need, or a row without a
 `Player Id`, stops the run with an error instead of loading NULLs.
@@ -20,9 +22,10 @@ per-row upsert and dialect-agnostic (works on both SQLite and Postgres).
 Usage:
 1. Must always go from project root.
 2. After running two preprocessing scripts.
-3. python -m database.db_ingestion [--league nfl]
+3. python -m database.db_ingestion [--league nfl] [--remote]
 
-For Railway, set DATABASE_URL to Postgres URL Railway assigns.
+By default it loads the local SQLite file. `--remote` loads Railway instead, using the
+DATABASE_URL (the Postgres public URL) in the repo-root .env.
 Point LINESHINES_REPO_ROOT at LinesShines project root so scripts can
 locate xlsx files under $LINESHINES_REPO_ROOT/data/{nfl,ncaaf}/.
 """
@@ -41,6 +44,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 from config import LEAGUE_DYNAMIC_THRESHOLDS, League
 from database.career import rebuild_all_career_members
+from database.nfl_baseline import rebuild_and_report
 from database.columns import (
     NCAAF_PASS_RUSH_SNAP_COLUMNS,
     PASS_BLOCK_DATA_COLUMNS,
@@ -56,7 +60,7 @@ from database.db_models import (
     NFLPassRushStat,
     NFLTeam,
 )
-from database.session import engine, SessionLocal
+from database.session import SessionLocal, database_engine, use_database
 from teams.ncaaf import SCHOOL_NAMES
 from teams.nfl import TEAMS
 
@@ -367,7 +371,7 @@ def ingest_league(
     seasons = requested_seasons or _discover_seasons(data_dir, league)
     print(f"Reading {league.value} xlsx from: {data_dir}")
 
-    Base.metadata.create_all(engine)
+    Base.metadata.create_all(database_engine())
     with SessionLocal() as sess:
         LEAGUE_TEAM_UPSERTS[league](sess)
         pass_rush_category, pass_block_category = LEAGUE_CATEGORIES[league]
@@ -377,6 +381,11 @@ def ingest_league(
         # The Career members read both leagues' tables, so only the college run rebuilds them.
         if league is League.NCAAF:
             rebuild_all_career_members(sess)
+
+        # The college charts draw a baseline made from the NFL centers, stored when the NFL data changes.
+        # It follows every NFL ingestion by itself, so there is no second command to run.
+        if league is League.NFL:
+            rebuild_and_report(sess)
 
     print(
         f"\nBulk-inserted {pass_rush_rows} {league.value} pass-rush rows and "
@@ -418,7 +427,15 @@ def main() -> None:
         help="Override where to look for the *.xlsx files.",
     )
 
+    parser.add_argument(
+        "--remote",
+        action="store_true",
+        help="Load Railway (the DATABASE_URL in .env) instead of the local SQLite file.",
+    )
+
     args = parser.parse_args()
+
+    use_database(local=not args.remote)
 
     data_dir = args.data_dir or _repo_root()
     if not data_dir.exists():

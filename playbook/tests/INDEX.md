@@ -18,6 +18,8 @@ grep -H "Add tests here when" playbook/tests/*.md
 | How the app is assembled: mounts, `/health`, how `sw.js` and `index.html` are served | `test_app_startup.py` ([doc](TEST_APP_STARTUP.md)) | API |
 | Season-threshold routing in `config/thresholds.py` | `test_config.py` ([doc](TEST_CONFIG.md)) | pure Python |
 | Who is on the college Career page (Joined NFL, Prospects) and how the members are rebuilt | `test_career_members.py` ([doc](TEST_CAREER_MEMBERS.md)) | pure Python |
+| Picking the database a command writes to: the `local` flag, the `.env` `DATABASE_URL`, `database/session.py` | `test_database_target.py` ([doc](TEST_DATABASE_TARGET.md)) | pure Python |
+| The NFL TPS Proportion % baseline: how it is calculated and stored, and the college `/metadata` routes that serve it (INVARIANT 19) | `test_nfl_baseline.py` ([doc](TEST_NFL_BASELINE.md)) | pure Python and API |
 | The merged Career row (summed counts, weighted rates, Pass Cov Percent, last-season identity) and the `/api/ncaaf/career` routes | `test_career_merge.py` ([doc](TEST_CAREER_MERGE.md)) | pure Python and API |
 | The browser tests never waiting for the fonts and icons CDNs (external requests fail at once) | `test_external_requests.py` ([doc](TEST_EXTERNAL_REQUESTS.md)) | browser |
 | Name-search inputs ignoring Enter / Escape while an input method is composing | `test_ime_enter.py` ([doc](TEST_IME_ENTER.md)) | browser |
@@ -32,7 +34,7 @@ grep -H "Add tests here when" playbook/tests/*.md
 | Updating a traded player's team mid-season (`midseason_trades.py`) | `test_midseason_trades.py` ([doc](TEST_MIDSEASON_TRADES.md)) | pure Python |
 | The folder layout of `data/` and `frontend/` | `test_paths.py` ([doc](TEST_PATHS.md)) | pure Python |
 | The Comparison (Merge) Card's table: Read and Sort layouts, and how it follows the sort order | `test_merge_table.py` ([doc](TEST_MERGE_TABLE.md)) | browser |
-| Percentile pools, ties, Teams/Players/Status highlighting, Pinned Players and Selected Players eligibility, without a browser (INVARIANTS 1, 2, 3, 9, 17) | `tests/js/*.test.mjs` ([doc](TEST_JS_INVARIANTS.md)) | Node, in the Stop gate |
+| Percentile pools, ties, Teams/Players/Status highlighting, Pinned Players and Selected Players eligibility, without a browser, and the NFL baseline line and its axis range (INVARIANTS 1, 2, 3, 9, 17, 19) | `tests/js/*.test.mjs` ([doc](TEST_JS_INVARIANTS.md)) | Node, in the Stop gate |
 | How percentiles, ranks and percentile pools are computed | `test_percentiles.py` ([doc](TEST_PERCENTILES.md)) | browser |
 | Which players the chart plots or highlights from Teams, Players and the threshold | `test_filters.py` ([doc](TEST_FILTERS.md)) | browser |
 | What happens to Pinned Players and Comparisons when filters change, and who stays eligible in the Players filter | `test_pinned_impact.py` ([doc](TEST_PINNED_IMPACT.md)) | browser |

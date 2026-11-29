@@ -440,7 +440,8 @@ def _patch_ingestion_to_an_in_memory_database(monkeypatch) -> None:
         "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
 
-    monkeypatch.setattr(db_ingestion, "engine", engine)
+    monkeypatch.setattr(db_ingestion, "database_engine", lambda: engine)
+    monkeypatch.setattr(db_ingestion, "use_database", lambda local: None)
     monkeypatch.setattr(db_ingestion, "SessionLocal", sessionmaker(engine))
 
 
@@ -449,6 +450,25 @@ def test_only_the_college_run_rebuilds_the_career_members(tmp_path, monkeypatch)
     rebuilds = []
     monkeypatch.setattr(
         db_ingestion, "rebuild_all_career_members", lambda sess: rebuilds.append(sess)
+    )
+
+    for league in ("nfl", "ncaaf"):
+        monkeypatch.setattr(
+            "sys.argv",
+            ["db_ingestion", "--league", league, "--data-dir", str(tmp_path)],
+        )
+        db_ingestion.main()
+
+    assert len(rebuilds) == 1
+
+
+def test_only_the_nfl_run_rebuilds_the_nfl_tps_proportion_baseline(
+    tmp_path, monkeypatch
+):
+    _patch_ingestion_to_an_in_memory_database(monkeypatch)
+    rebuilds = []
+    monkeypatch.setattr(
+        db_ingestion, "rebuild_and_report", lambda sess: rebuilds.append(sess)
     )
 
     for league in ("nfl", "ncaaf"):
@@ -527,3 +547,27 @@ def test_the_counts_behind_the_rates_are_stored(tmp_path):
     assert (blocker.pressures, blocker.tps_pressures) == (25, 12)
     assert (blocker.havoc, blocker.tps_havoc) == (10, 6)
     assert (blocker.penalties, blocker.penalty_rate) == (4, 0.8)
+
+
+def test_the_run_is_local_unless_remote_is_given(tmp_path, monkeypatch):
+    _patch_ingestion_to_an_in_memory_database(monkeypatch)
+    chosen = []
+    monkeypatch.setattr(
+        db_ingestion, "use_database", lambda local: chosen.append(local)
+    )
+
+    for extra_arguments in ([], ["--remote"]):
+        monkeypatch.setattr(
+            "sys.argv",
+            [
+                "db_ingestion",
+                "--league",
+                "nfl",
+                "--data-dir",
+                str(tmp_path),
+                *extra_arguments,
+            ],
+        )
+        db_ingestion.main()
+
+    assert chosen == [True, False]
