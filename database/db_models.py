@@ -247,6 +247,16 @@ class NCAAFPassBlockCareerMember(Base):
     status = Column(String, nullable=False)  # A `CareerStatus` value.
 
 
+class NFLTpsProportionMedian(Base):
+    """One NFL season's median TPS Proportion % of the teams' busiest centers (see `database/nfl_baseline.py`)."""
+
+    __tablename__ = "nfl_tps_proportion_medians"
+
+    season = Column(Integer, primary_key=True, autoincrement=False)
+    center_median = Column(Float, nullable=False)
+    team_count = Column(Integer, nullable=False)  # Teams that had a center to measure.
+
+
 # Serialization helpers used by main.py to keep API payload shape
 # identical to what frontend already expects (space-and-mixed-case keys
 # preserved so no client-side renaming is needed). Both read the one

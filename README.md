@@ -27,7 +27,7 @@
 ![Week](https://img.shields.io/badge/Week-11-gold)
 
 ![Oldest](https://img.shields.io/badge/Oldest-Data-brown?labelColor=brown&style=flat)
-![Season](https://img.shields.io/badge/Season-2022-crimson)
+![Season](https://img.shields.io/badge/Season-2018-crimson)
 ![Week](https://img.shields.io/badge/Week-18-gold)
 
 ---
@@ -45,7 +45,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 
 - Python + PostgreSQL — ingest processed data into database.
-- Python + FastAPI — API endpoints for database query, plotly designs, PNG download, and output to frontend.
+- Python + FastAPI — API endpoints for database query, Plotly designs, PNG download, and output to frontend.
 
 #### ② Frontend
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
@@ -53,7 +53,7 @@
 ![CSS](https://img.shields.io/badge/CSS-1572B6?style=for-the-badge&logo=css3&logoColor=white)
 ![HTML](https://img.shields.io/badge/HTML-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 
-- JavaScript + Plotly + CSS + HTML — visualize plotly graphs and interactive components.
+- JavaScript + Plotly + CSS + HTML — visualize Plotly graphs and interactive components.
 
 #### ③ CI/CD
 ![Pytest](https://img.shields.io/badge/Pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)

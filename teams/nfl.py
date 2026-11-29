@@ -35,6 +35,7 @@ TEAMS: dict[str, tuple[str, str]] = {
     "NO": ("New Orleans Saints", "#D3BC8D"),
     "NYG": ("New York Giants", "#0B2265"),
     "NYJ": ("New York Jets", "#125740"),
+    "OAK": ("Oakland Raiders", "#A5ACAF"),
     "PHI": ("Philadelphia Eagles", "#004C54"),
     "PIT": ("Pittsburgh Steelers", "#FFB612"),
     "SEA": ("Seattle Seahawks", "#69BE28"),
@@ -43,3 +44,19 @@ TEAMS: dict[str, tuple[str, str]] = {
     "TEN": ("Tennessee Titans", "#4B92DB"),
     "WAS": ("Washington Commanders", "#5A1414"),
 }
+
+# A franchise that moved and so changed its code: the first or last season each code was used.
+# A code that is not listed was used in every season, so 32 codes are live in any one season
+# (OAK until 2019, LV from 2020). The Teams checklist and the mid-season trade update read this.
+# `twin` names the other code of the same franchise, so the checklist keeps a tick across the move.
+TEAM_ERAS: dict[str, dict[str, int | str]] = {
+    "OAK": {"last": 2019, "twin": "LV"},
+    "LV": {"first": 2020, "twin": "OAK"},
+}
+
+
+def is_active(code: str, season: int) -> bool:
+    """Whether a team code was in use in a season."""
+    era = TEAM_ERAS.get(code, {})
+
+    return era.get("first", season) <= season <= era.get("last", season)

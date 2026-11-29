@@ -18,6 +18,9 @@ grep -H "Add tests here when" playbook/tests/*.md
 | How the app is assembled: mounts, `/health`, how `sw.js` and `index.html` are served | `test_app_startup.py` ([doc](TEST_APP_STARTUP.md)) | API |
 | Season-threshold routing in `config/thresholds.py` | `test_config.py` ([doc](TEST_CONFIG.md)) | pure Python |
 | Who is on the college Career page (Joined NFL, Prospects) and how the members are rebuilt | `test_career_members.py` ([doc](TEST_CAREER_MEMBERS.md)) | pure Python |
+| The NFL team codes, and a franchise that moved and changed its code (OAK to LV) | `test_nfl_teams.py` ([doc](TEST_NFL_TEAMS.md)) | pure Python |
+| Picking the database a command writes to: the `local` flag, the `.env` `DATABASE_URL`, `database/session.py` | `test_database_target.py` ([doc](TEST_DATABASE_TARGET.md)) | pure Python |
+| The NFL TPS Proportion % baseline: how it is calculated and stored, and the college `/metadata` routes that serve it (INVARIANT 19) | `test_nfl_baseline.py` ([doc](TEST_NFL_BASELINE.md)) | pure Python and API |
 | The merged Career row (summed counts, weighted rates, Pass Cov Percent, last-season identity) and the `/api/ncaaf/career` routes | `test_career_merge.py` ([doc](TEST_CAREER_MERGE.md)) | pure Python and API |
 | The browser tests never waiting for the fonts and icons CDNs (external requests fail at once) | `test_external_requests.py` ([doc](TEST_EXTERNAL_REQUESTS.md)) | browser |
 | Name-search inputs ignoring Enter / Escape while an input method is composing | `test_ime_enter.py` ([doc](TEST_IME_ENTER.md)) | browser |
@@ -32,6 +35,7 @@ grep -H "Add tests here when" playbook/tests/*.md
 | Updating a traded player's team mid-season (`midseason_trades.py`) | `test_midseason_trades.py` ([doc](TEST_MIDSEASON_TRADES.md)) | pure Python |
 | The folder layout of `data/` and `frontend/` | `test_paths.py` ([doc](TEST_PATHS.md)) | pure Python |
 | The Comparison (Merge) Card's table: Read and Sort layouts, and how it follows the sort order | `test_merge_table.py` ([doc](TEST_MERGE_TABLE.md)) | browser |
+| Percentile pools, ties, Teams/Players/Status highlighting, Pinned Players and Selected Players eligibility, without a browser, and the NFL baseline line and its axis range (INVARIANTS 1, 2, 3, 9, 17, 19) | `tests/js/*.test.mjs` ([doc](TEST_JS_INVARIANTS.md)) | Node, in the Stop gate |
 | How percentiles, ranks and percentile pools are computed | `test_percentiles.py` ([doc](TEST_PERCENTILES.md)) | browser |
 | Which players the chart plots or highlights from Teams, Players and the threshold | `test_filters.py` ([doc](TEST_FILTERS.md)) | browser |
 | What happens to Pinned Players and Comparisons when filters change, and who stays eligible in the Players filter | `test_pinned_impact.py` ([doc](TEST_PINNED_IMPACT.md)) | browser |
@@ -50,7 +54,11 @@ grep -H "Add tests here when" playbook/tests/*.md
 | The NFL Teams checklist's conference and division buttons | `test_teams_group_buttons.py` ([doc](TEST_TEAMS_GROUP_BUTTONS.md)) | browser |
 | The Teams (i) info popover | `test_teams_info_popover.py` ([doc](TEST_TEAMS_INFO_POPOVER.md)) | browser |
 | Which requests the Service Worker intercepts | `test_sw_cache_bypass.py` ([doc](TEST_SW_CACHE_BYPASS.md)) | browser |
+| How the browser test files are counted and dealt into shards (`tools/browser_shards.py`), for the sandboxes and the CI matrix | `test_browser_shards.py` ([doc](TEST_BROWSER_SHARDS.md)) | pure Python |
+| The sandbox runner `tools/sandbox_tests.py` (dealing test files into shards, the API key lookup, the repo archive, one shard's life, the exit codes) | `test_sandbox_tests.py` ([doc](TEST_SANDBOX_TESTS.md)) | pure Python |
+| The sandbox template builder `tools/sandbox_template.py` (layers, tags, size, exit codes) | `test_sandbox_template.py` ([doc](TEST_SANDBOX_TEMPLATE.md)) | pure Python |
 | The Claude Code hooks in `tools/claude_hooks/` and their installer | `test_hooks.py` ([doc](TEST_HOOKS.md)) | pure Python |
+| The code-style checker (`tools/check_code_style.py`): a rule, an exemption, the baseline | `test_code_style.py` ([doc](TEST_CODE_STYLE.md)) | pure Python |
 | Anything else | a new `tests/test_*.py` plus its own `TEST_*.md` here, in the same change | |
 
 ## Test kinds

@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 LinesShines · 鋒光 — a scatter-plot dashboard of PFF-derived pass-rush (front-7) and pass-block
-(offensive-line) metrics for NFL players, 2022–2026. Single deployable FastAPI service (`main.py`)
+(offensive-line) metrics for NFL players, 2018–2026. Single deployable FastAPI service (`main.py`)
 that serves both the JSON API and the static frontend, backed by SQLite locally / Postgres on Railway.
 
 ## Commands
@@ -57,3 +57,4 @@ Start at `playbook/ROSTER.md`. It maps each kind of task to the file that holds 
 | Metrics, info popovers, metric notes | `playbook/architecture/METRICS-AND-NOTES.md` |
 | Thresholds and the threshold input | `playbook/architecture/THRESHOLDS.md` |
 | Claude Code hooks and the CI gate | `playbook/architecture/CLAUDE-HOOKS.md` |
+| Browser tests in Novita sandboxes (runner, template, shards, measurements) | `playbook/architecture/SANDBOX.md` |

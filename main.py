@@ -2,7 +2,8 @@
 
 Routes (one set per league, {league} is nfl or ncaaf):
   GET  /api/{league}/metadata           → seasons, positions, metric defs, teams
-                                           (ncaaf adds each season's conferences)
+                                           (ncaaf adds each season's conferences and the
+                                           NFL TPS Proportion % baseline)
   GET  /api/{league}/pass_rush?season=[&position=] → records; position omitted →
                                            every position in the category (client
                                            partitions/filters from there)
@@ -16,6 +17,7 @@ Anything else falls through to StaticFiles serving `frontend/`.
 from __future__ import annotations
 import json
 import os
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from contextlib import asynccontextmanager
 from datetime import date
@@ -25,6 +27,8 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
+from sqlalchemy.orm import Session
+from starlette.types import Scope
 from config import (
     ALLOWED_HAVOC_RATE_NOTE,
     PENALTY_RATE_NOTE,
@@ -58,8 +62,10 @@ from database.db_models import (
     pass_block_row_to_dict,
     pass_rush_row_to_dict,
 )
+from database.nfl_baseline import nfl_tps_proportion_baseline
 from database.session import SessionLocal, engine
 from teams.ncaaf import SCOPED_CONFERENCES
+from teams.nfl import TEAM_ERAS
 
 # Railway sets this per-deploy; falls back to "dev" for local runs. Used to
 # cache-bust static assets referenced from index.html so iOS Safari (and
@@ -259,7 +265,7 @@ PASS_BLOCK_METRICS = {
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Create tables if missing.
     # Real schema migrations belong in Alembic once schema starts evolving.
     Base.metadata.create_all(engine)
@@ -291,9 +297,13 @@ class _LeagueApi:
     team_id_attr: str  # The team table's key: NFL code, NCAAF franchise_id.
     categories: tuple
     has_conferences: bool = False  # NCAAF rows carry a conference per season.
+    shows_nfl_baseline: bool = (
+        False  # Its charts draw the NFL TPS Proportion % baseline.
+    )
+    team_eras: dict | None = None  # A moved team's first or last season, by code.
 
 
-def _conference_payload(sess, league: _LeagueApi) -> dict:
+def _conference_payload(sess: Session, league: _LeagueApi) -> dict:
     """Each season's conference of every school with rows, for the Teams checklist.
 
     `team_conferences` is {season: {team: conference}}, read from the rows
@@ -361,6 +371,13 @@ def build_api_router(league: _LeagueApi) -> APIRouter:
                 _conference_payload(sess, league) if league.has_conferences else {}
             )
 
+            # Only the college charts draw it, so the NFL metadata never carries the key.
+            baseline_payload = (
+                {"nfl_tps_proportion_baseline": nfl_tps_proportion_baseline(sess)}
+                if league.shows_nfl_baseline
+                else {}
+            )
+
         return {
             # Same Calendar Year comparison resolve_default_threshold() uses to
             # route a season to the static vs. dynamic threshold (see config/thresholds.py) —
@@ -378,6 +395,8 @@ def build_api_router(league: _LeagueApi) -> APIRouter:
             "tps_note": TPS_NOTE,
             **category_payload,
             **conference_payload,
+            **baseline_payload,
+            **({"team_eras": league.team_eras} if league.team_eras else {}),
             "teams": {
                 getattr(team, league.team_id_attr): {
                     "full_name": team.full_name,
@@ -387,7 +406,9 @@ def build_api_router(league: _LeagueApi) -> APIRouter:
             },
         }
 
-    def category_records(category: _CategoryApi, season: int, position) -> dict:
+    def category_records(
+        category: _CategoryApi, season: int, position: str | None
+    ) -> dict:
         if position is not None and position not in category.positions:
             raise HTTPException(
                 400,
@@ -445,6 +466,7 @@ NFL_API = _LeagueApi(
     league=League.NFL,
     team_model=NFLTeam,
     team_id_attr="code",
+    team_eras=TEAM_ERAS,
     categories=(
         _CategoryApi(
             key="pass_rush",
@@ -472,6 +494,7 @@ NCAAF_API = _LeagueApi(
     team_model=NCAAFTeam,
     team_id_attr="franchise_id",
     has_conferences=True,
+    shows_nfl_baseline=True,
     categories=(
         _CategoryApi(
             key="pass_rush",
@@ -523,10 +546,13 @@ def build_career_router(league: _LeagueApi) -> APIRouter:
                 team: sorted(conferences)
                 for team, conferences in conferences_of.items()
             }
+            baseline = nfl_tps_proportion_baseline(sess)
 
         return {
             "current_year": date.today().year,
             "tps_note": TPS_NOTE,
+            # The NFL centers' average TPS Proportion %, or None before the NFL ingestion has stored it.
+            "nfl_tps_proportion_baseline": baseline,
             "statuses": [status.value for status in CareerStatus],
             **{
                 key: {
@@ -639,11 +665,11 @@ class _Page:
 SEASON_BYLINE = (
     "A place to let you trace paths for:<br />"
     "• ⌛️The past of NFL professionals.<br />"
-    "• ⏳The present of College players."
+    "• ⏳The present of college players."
 )
 
 CAREER_BYLINE = (
-    "NCAAF prospects VS. Already joined NFL people:<br />"
+    "NCAAF prospects VS. NFL alumni:<br />"
     "🔬Draft evaluations powered by history as a benchmark."
 )
 
@@ -785,7 +811,7 @@ class NoCacheStaticFiles(StaticFiles):
     "do not cache": an unchanged file costs one conditional request (304).
     """
 
-    async def get_response(self, path, scope):
+    async def get_response(self, path: str, scope: Scope) -> Response:
         response = await super().get_response(path, scope)
         response.headers["Cache-Control"] = "no-cache"
         return response
@@ -808,7 +834,7 @@ _frontend_dir = _here / "frontend"
 if _frontend_dir.exists():
     _index_path = _frontend_dir / "index.html"
 
-    def _page_route(page: _Page):
+    def _page_route(page: _Page) -> Callable[[], HTMLResponse]:
         def serve_page() -> HTMLResponse:
             return HTMLResponse(
                 render_page(_index_path.read_text(), page),
