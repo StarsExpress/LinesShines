@@ -34,6 +34,14 @@ import { meetsThreshold, JOINED_NFL, PROSPECTS } from "./pinned-impact.js";
 import { DIM_OPACITY, LABEL_ALPHA } from "./config.js";
 import { viewFloatingCard } from "./scout-card.js";
 import { collectMetricNotes } from "./metric-notes.js";
+import {
+  NFL_BASELINE_METRIC,
+  NFL_BASELINE_NOTE,
+  axisRangeSettings,
+  baselineAxisRange,
+  nflBaselineOf,
+  nflBaselineOverlays,
+} from "./nfl-baseline.js";
 
 export let logoRelayoutGuard = false; // suppresses our own relayout from re-triggering itself
 
@@ -353,6 +361,10 @@ export function render() {
   const xMedian = median(xVals);
   const yMedian = median(yVals);
 
+  // The college charts draw the NFL baseline on an axis that is TPS Proportion %; the NFL page's metadata has none.
+  const nflBaseline = nflBaselineOf(metadata);
+  const baselineOverlays = nflBaselineOverlays({ xKey, yKey, baseline: nflBaseline });
+
   const shapes = [
     {
       type: "line",
@@ -374,15 +386,19 @@ export function render() {
       y1: yMedian,
       line: { color: "#a9b6a9", width: 1, dash: "dash" },
     },
+    ...baselineOverlays.shapes,
   ];
 
   const medianAnnotations = [
     {
+      // Inside the plot, bottom corner beside the line: outside it sat on the tick labels, and the top is under the titles.
       x: xMedian,
+      xanchor: "left",
+      xshift: 4,
       y: 0,
       yref: "paper",
-      yanchor: "top",
-      yshift: -6,
+      yanchor: "bottom",
+      yshift: 4,
       text: `Median: ${xMedian}`,
       showarrow: false,
       font: { color: "#a9b6a9", size: 10, family: "IBM Plex Mono, monospace" },
@@ -390,12 +406,13 @@ export function render() {
     {
       x: 0,
       xref: "paper",
-      xanchor: "right",
-      xshift: -6,
+      xanchor: "left",
+      xshift: 4,
       y: yMedian,
+      yanchor: "bottom",
+      yshift: 3,
       text: `Median: ${yMedian}`,
       showarrow: false,
-      textangle: -90,
       font: { color: "#a9b6a9", size: 10, family: "IBM Plex Mono, monospace" },
     },
   ];
@@ -416,6 +433,7 @@ export function render() {
   // main.js's Save Plot handler, which deliberately does NOT also pass
   // appendixNotes to exportChartPngWithFooter, to avoid drawing it twice.
   const metricNoteLines = els.metricNotesToggle.checked ? collectMetricNotes(cat, [xKey, yKey], metadata.tps_note) : [];
+  if (els.metricNotesToggle.checked && baselineOverlays.shapes.length) metricNoteLines.push(NFL_BASELINE_NOTE);
   // BASE_MARGIN_B is the plot's own bottom margin — already sized (and
   // proven, pre-dating this feature) to comfortably fit the x-axis tick
   // labels + axis title with no overlap. Rather than re-guessing how tall
@@ -442,13 +460,17 @@ export function render() {
     font: { family: "IBM Plex Mono, monospace", size: isMobile ? 9 : 11, color: "#a9b6a9" },
   }));
 
-  const annotations = [...medianAnnotations, ...metricNoteAnnotations];
+  const annotations = [...medianAnnotations, ...baselineOverlays.annotations, ...metricNoteAnnotations];
 
   // Reverse an axis whenever its own metric is lower-is-better — per-metric,
   // not per-category, since a category can mix directions (e.g. pass_block's
   // PBE/TPS PBE are higher-is-better alongside its lower-is-better Allowed metrics).
   const xReversed = xMeta.higher_is_better === false;
   const yReversed = yMeta.higher_is_better === false;
+
+  // Plotly's autorange ignores shapes, so an axis whose data stops short of the baseline gets a range that covers it.
+  const xRange = xKey === NFL_BASELINE_METRIC ? baselineAxisRange(xVals, nflBaseline, xReversed) : null;
+  const yRange = yKey === NFL_BASELINE_METRIC ? baselineAxisRange(yVals, nflBaseline, yReversed) : null;
 
   // `total_selected` counts everyone clearing threshold, not just highlighted teams;
   // Teams dims players rather than removing them (see DIM_OPACITY above),
@@ -496,13 +518,13 @@ export function render() {
       title: { text: axisTitle(xKey, xMeta) },
       gridcolor: "rgba(241,236,221,0.08)",
       zerolinecolor: "rgba(241,236,221,0.15)",
-      autorange: xReversed ? "reversed" : true,
+      ...axisRangeSettings(xRange, xReversed),
     },
     yaxis: {
       title: { text: axisTitle(yKey, yMeta) },
       gridcolor: "rgba(241,236,221,0.08)",
       zerolinecolor: "rgba(241,236,221,0.15)",
-      autorange: yReversed ? "reversed" : true,
+      ...axisRangeSettings(yRange, yReversed),
     },
     shapes,
     annotations,

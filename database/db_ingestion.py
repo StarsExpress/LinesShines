@@ -9,6 +9,8 @@ Without `--league` both leagues are loaded, NFL first and then NCAAF.
 
 The college run (`--league ncaaf`) also rebuilds the Career page's member tables
 (`database/career.py`) after loading, so the NFL ingestion must come first when both run.
+The NFL run rebuilds the stored season medians behind the NFL TPS Proportion % baseline
+(`database/nfl_baseline.py`) that the college charts draw.
 
 Strict: a sheet that lacks any column the tables need, or a row without a
 `Player Id`, stops the run with an error instead of loading NULLs.
@@ -41,6 +43,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 from config import LEAGUE_DYNAMIC_THRESHOLDS, League
 from database.career import rebuild_all_career_members
+from database.nfl_baseline import rebuild_and_report
 from database.columns import (
     NCAAF_PASS_RUSH_SNAP_COLUMNS,
     PASS_BLOCK_DATA_COLUMNS,
@@ -377,6 +380,10 @@ def ingest_league(
         # The Career members read both leagues' tables, so only the college run rebuilds them.
         if league is League.NCAAF:
             rebuild_all_career_members(sess)
+
+        # The college charts draw a baseline made from the NFL centers, stored when the NFL data changes.
+        if league is League.NFL:
+            rebuild_and_report(sess)
 
     print(
         f"\nBulk-inserted {pass_rush_rows} {league.value} pass-rush rows and "

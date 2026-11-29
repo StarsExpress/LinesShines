@@ -53,6 +53,8 @@ Separately, dashed median reference lines (one per axis, `shapes` + `medianAnnot
 `render()`) always draw against the currently filtered/thresholded pool, matching the `meta-band`
 copy in `index.html` ("Median lines are calculated according to current filter").
 
+**NFL TPS Proportion % baseline (college pages only).** `render()` reads `metadata.nfl_tps_proportion_baseline` (only the college metadata carries it) through `frontend/nfl-baseline.js` and draws a dashed yellow line, labelled `NFL Baseline: 46.0`, on every axis whose metric is `TPS Proportion %`, beside the grey median lines (INVARIANT 19). Plotly's autorange ignores `shapes`, so `baselineAxisRange()` compares the baseline with the data's own min and max: inside, the axis stays on `autorange` and the chart looks as before; outside, `render()` sets `range` to cover it, with 5% padding on each end (reversed on a reversed axis). Zoom, pan and double-click are off (`dragmode: false`, `doubleClick: false`), so nothing resets that range. The line is part of the layout, so the PNG export carries it, and with "Include metric notes" on one more note line says what it is (`NFL_BASELINE_NOTE`). How the value is made and stored: `BACKEND-AND-DEPLOY.md`.
+
 **Axis inversion is per-metric, not per-category** (`render.js`'s `xReversed`/`yReversed`, derived
 from `xMeta.higher_is_better`/`yMeta.higher_is_better`): this used to be a single `reversed` flag
 keyed off `appliedFilters.category === "pass_block"`, which only worked because every pass_block

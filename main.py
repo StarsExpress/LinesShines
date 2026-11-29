@@ -2,7 +2,8 @@
 
 Routes (one set per league, {league} is nfl or ncaaf):
   GET  /api/{league}/metadata           → seasons, positions, metric defs, teams
-                                           (ncaaf adds each season's conferences)
+                                           (ncaaf adds each season's conferences and the
+                                           NFL TPS Proportion % baseline)
   GET  /api/{league}/pass_rush?season=[&position=] → records; position omitted →
                                            every position in the category (client
                                            partitions/filters from there)
@@ -61,6 +62,7 @@ from database.db_models import (
     pass_block_row_to_dict,
     pass_rush_row_to_dict,
 )
+from database.nfl_baseline import nfl_tps_proportion_baseline
 from database.session import SessionLocal, engine
 from teams.ncaaf import SCOPED_CONFERENCES
 
@@ -294,6 +296,9 @@ class _LeagueApi:
     team_id_attr: str  # The team table's key: NFL code, NCAAF franchise_id.
     categories: tuple
     has_conferences: bool = False  # NCAAF rows carry a conference per season.
+    shows_nfl_baseline: bool = (
+        False  # Its charts draw the NFL TPS Proportion % baseline.
+    )
 
 
 def _conference_payload(sess: Session, league: _LeagueApi) -> dict:
@@ -364,6 +369,13 @@ def build_api_router(league: _LeagueApi) -> APIRouter:
                 _conference_payload(sess, league) if league.has_conferences else {}
             )
 
+            # Only the college charts draw it, so the NFL metadata never carries the key.
+            baseline_payload = (
+                {"nfl_tps_proportion_baseline": nfl_tps_proportion_baseline(sess)}
+                if league.shows_nfl_baseline
+                else {}
+            )
+
         return {
             # Same Calendar Year comparison resolve_default_threshold() uses to
             # route a season to the static vs. dynamic threshold (see config/thresholds.py) —
@@ -381,6 +393,7 @@ def build_api_router(league: _LeagueApi) -> APIRouter:
             "tps_note": TPS_NOTE,
             **category_payload,
             **conference_payload,
+            **baseline_payload,
             "teams": {
                 getattr(team, league.team_id_attr): {
                     "full_name": team.full_name,
@@ -477,6 +490,7 @@ NCAAF_API = _LeagueApi(
     team_model=NCAAFTeam,
     team_id_attr="franchise_id",
     has_conferences=True,
+    shows_nfl_baseline=True,
     categories=(
         _CategoryApi(
             key="pass_rush",
@@ -528,10 +542,13 @@ def build_career_router(league: _LeagueApi) -> APIRouter:
                 team: sorted(conferences)
                 for team, conferences in conferences_of.items()
             }
+            baseline = nfl_tps_proportion_baseline(sess)
 
         return {
             "current_year": date.today().year,
             "tps_note": TPS_NOTE,
+            # The NFL centers' average TPS Proportion %, or None before the NFL ingestion has stored it.
+            "nfl_tps_proportion_baseline": baseline,
             "statuses": [status.value for status in CareerStatus],
             **{
                 key: {

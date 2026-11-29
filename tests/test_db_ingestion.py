@@ -461,6 +461,25 @@ def test_only_the_college_run_rebuilds_the_career_members(tmp_path, monkeypatch)
     assert len(rebuilds) == 1
 
 
+def test_only_the_nfl_run_rebuilds_the_nfl_tps_proportion_baseline(
+    tmp_path, monkeypatch
+):
+    _patch_ingestion_to_an_in_memory_database(monkeypatch)
+    rebuilds = []
+    monkeypatch.setattr(
+        db_ingestion, "rebuild_and_report", lambda sess: rebuilds.append(sess)
+    )
+
+    for league in ("nfl", "ncaaf"):
+        monkeypatch.setattr(
+            "sys.argv",
+            ["db_ingestion", "--league", league, "--data-dir", str(tmp_path)],
+        )
+        db_ingestion.main()
+
+    assert len(rebuilds) == 1
+
+
 def test_without_a_league_both_are_loaded_nfl_first(tmp_path, monkeypatch):
     _patch_ingestion_to_an_in_memory_database(monkeypatch)
     order = []

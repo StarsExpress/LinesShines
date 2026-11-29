@@ -1,10 +1,10 @@
 """Check the Python code-style rules that `black -S` cannot see.
 
 Dev-only tool, never imported by `main.py`. The rules come from the "Code style" bullet of
-`playbook/INVARIANTS.md`; each one is a small function below that reads one parsed file and
-returns its violations. Old code that already breaks a rule is listed in `code_style_baseline.json`,
-so the check fails only on a violation that is new, and also on a baseline entry that no longer
-applies, which keeps the list shrinking.
+`playbook/INVARIANTS.md` (`playbook/tests/TEST_CODE_STYLE.md` lists every one); each one is a
+small function below that reads one parsed file and returns its violations. Old code that
+already breaks a rule is listed in `code_style_baseline.json`, so check fails only on a violation
+that is new, and also on a baseline entry that no longer applies, which keeps the list shrinking.
 
 Usage (from repo root):
     python -m tools.check_code_style

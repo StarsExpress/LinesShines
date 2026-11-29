@@ -42,6 +42,7 @@ def test_the_tables_are_the_two_leagues():
         "ncaaf_teams",
         *STAT_TABLES,
         *CAREER_MEMBER_TABLES,
+        "nfl_tps_proportion_medians",
     }
 
 
