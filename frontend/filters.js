@@ -41,6 +41,7 @@ import {
   appliedThreshold,
   pendingThreshold,
 } from "./data.js";
+import { isTeamCodeActive, twinTeamCode } from "./team-eras.js";
 import { searchPlayersExcluding, qualifyingPlayerPool, fullPlayerPool } from "./search.js";
 import { CONFERENCES, LINEMATE_POSITIONS } from "./config.js";
 import { render } from "./render.js";
@@ -270,11 +271,16 @@ export function teamOptionRow(key, checked = true) {
 // conference changes with the season (realignment), so those groups come from
 // the metadata's per-season membership, one section per conference, with the
 // schools by name. A conference with no school that season has no group.
+// A team that moved and changed its code (OAK, then LV) is listed under the code
+// of the chosen season only, from metadata.team_eras.
 function teamGroups(season) {
   if (LEAGUE.teamGroups === "static") {
     return Object.entries(CONFERENCES).map(([conference, divisions]) => ({
       title: conference,
-      sections: Object.entries(divisions).map(([division, codes]) => ({ title: division, codes })),
+      sections: Object.entries(divisions).map(([division, codes]) => ({
+        title: division,
+        codes: codes.filter((code) => isTeamCodeActive(metadata.team_eras, code, Number(season))),
+      })),
     }));
   }
 
@@ -372,9 +378,11 @@ export function populateTeamsChecklist(season) {
   // (those fire no event the sets listen to). An explicit all/none action has
   // already updated the sets through the markers above.
   els.teamsChecklist.querySelectorAll("input[type=checkbox]").forEach((cb) => {
-    knownTeams.add(cb.value);
-    if (cb.checked) uncheckedTeams.delete(cb.value);
-    else uncheckedTeams.add(cb.value);
+    [cb.value, twinTeamCode(metadata.team_eras, cb.value)].filter(Boolean).forEach((code) => {
+      knownTeams.add(code);
+      if (cb.checked) uncheckedTeams.delete(code);
+      else uncheckedTeams.add(code);
+    });
   });
   els.teamsChecklist.innerHTML = "";
 

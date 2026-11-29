@@ -20,7 +20,7 @@ from sqlalchemy import update
 
 from database.db_models import NFLPassBlockStat, NFLPassRushStat
 from database.session import SessionLocal, use_database
-from teams.nfl import TEAMS
+from teams.nfl import TEAMS, is_active
 
 # A player sits in exactly one category, so updating both touches only his rows.
 _STAT_MODELS = (NFLPassRushStat, NFLPassBlockStat)
@@ -43,7 +43,7 @@ def _update_one(player_name: str, new_team: str) -> None:
     """Apply one trade to the database `SessionLocal` is bound to."""
     season = date.today().year
 
-    if new_team not in TEAMS:
+    if new_team not in TEAMS or not is_active(new_team, season):
         print(f"{new_team!r} is not a team code; nothing updated.")
         return
 

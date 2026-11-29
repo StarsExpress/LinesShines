@@ -415,3 +415,14 @@ def test_a_front_7_record_carries_the_batted_pass_counts_and_rates(client, seede
 
     assert (rusher["Batted Passes"], rusher["TPS Batted Passes"]) == (6, 2)
     assert (rusher["Batted Pass Rate"], rusher["TPS Batted Pass Rate"]) == (2.0, 1.667)
+
+
+def test_only_the_nfl_metadata_carries_the_team_eras(
+    client, seeded_db, seeded_ncaaf_db
+):
+    nfl = client.get("/api/nfl/metadata").json()
+    ncaaf = client.get("/api/ncaaf/metadata").json()
+
+    assert nfl["team_eras"]["OAK"] == {"last": 2019, "twin": "LV"}
+    assert nfl["team_eras"]["LV"] == {"first": 2020, "twin": "OAK"}
+    assert "team_eras" not in ncaaf

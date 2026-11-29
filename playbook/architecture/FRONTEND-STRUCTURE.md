@@ -17,7 +17,7 @@ once needed it too, and importing from `filters.js` there would have created a c
 `makeSortableHeader()`), `player-table-model.js` (pure, no DOM: the player table model shared by the Comparison and Linemate cards, with its Sort and Read layouts; the caller passes the identity columns), `info-popover.js` (`createInfoPopover()`, a click-toggled popup
 distinct from `linemate-card.js`'s hover-only `attachAppTooltip()` — click survives on touch
 devices with no cursor to dwell) plus `popup-position.js` (the one shared placement/clamp for
-every floating popup — see "Popup placement" in the breakpoint note below), `nfl-baseline.js` (the NFL TPS Proportion % baseline's line, label and axis range for the college charts, pure, importing only `config.js`; see `CHART-RENDERING.md`), and `metric-notes.js` (`collectMetricNotes()`/
+every floating popup — see "Popup placement" in the breakpoint note below), `nfl-baseline.js` (the NFL TPS Proportion % baseline's line, label and axis range for the college charts, pure, importing only `config.js`; see `CHART-RENDERING.md`), and `team-eras.js` (which code of a team that moved, OAK or LV, is in use in a season, and its twin; pure, no imports; see `FILTERS-AND-SEARCH.md`), and `metric-notes.js` (`collectMetricNotes()`/
 `categoryAppendixNotes()`, see "Metric-definition popovers" and "Include metric notes" below) are
 all dependency-free leaves too, so any card module (or `render.js`/`chart-export.js`/
 `card-export.js`/`main.js`, for `metric-notes.js`) can import any of them without adding a new

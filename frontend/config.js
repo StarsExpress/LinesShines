@@ -11,13 +11,15 @@
 // to lay the Teams checklist out like NFL.com: AFC in the left column, NFC
 // in the right, each divided into East/North/South/West groups. Codes match
 // the LinesShines/PFF spellings in teams/nfl.py (BLT, CLV, HST, LA,
-// LV, ...), not the NFL's own abbreviations.
+// LV, ...), not the NFL's own abbreviations. The Raiders list both of their
+// codes (OAK, then LV); the checklist shows the one in use in the chosen season
+// (metadata.team_eras, see filters.js).
 export const CONFERENCES = {
   AFC: {
     East: ["BUF", "MIA", "NE", "NYJ"],
     North: ["BLT", "CIN", "CLV", "PIT"],
     South: ["HST", "IND", "JAX", "TEN"],
-    West: ["DEN", "KC", "LAC", "LV"],
+    West: ["DEN", "KC", "LAC", "LV", "OAK"],
   },
   NFC: {
     East: ["DAL", "NYG", "PHI", "WAS"],
