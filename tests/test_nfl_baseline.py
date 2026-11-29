@@ -228,3 +228,23 @@ def test_the_college_metadata_has_a_null_baseline_before_the_nfl_ingestion_store
         client.get("/api/ncaaf/career/metadata").json()["nfl_tps_proportion_baseline"]
         is None
     )
+
+
+def test_the_command_is_local_unless_remote_is_given(monkeypatch):
+    chosen = []
+    monkeypatch.setattr(
+        nfl_baseline, "use_database", lambda local: chosen.append(local)
+    )
+    monkeypatch.setattr(
+        nfl_baseline, "database_engine", lambda: create_engine("sqlite://")
+    )
+    monkeypatch.setattr(nfl_baseline, "rebuild_and_report", lambda sess: None)
+    monkeypatch.setattr(
+        nfl_baseline, "SessionLocal", sessionmaker(create_engine("sqlite://"))
+    )
+
+    for extra_arguments in ([], ["--remote"]):
+        monkeypatch.setattr("sys.argv", ["nfl_baseline", *extra_arguments])
+        nfl_baseline.main()
+
+    assert chosen == [True, False]

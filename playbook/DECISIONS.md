@@ -83,7 +83,7 @@ date only when a decision replaces an earlier one. Do not record decisions in `C
 - Release notes: the title is `🏈LinesShines vX.Y.Z — 2026 Week N`, and the version in the title must match the tag before publishing. Use the exact terms
   `Pinned Players` and `Linemates`, and singular verbs for the product name. Write what the user gets, not the mechanism.
 - Cap the time spent on tooling and process work. It supports the product and is not the product.
-- Ingestion is deliberately not pre-approved in `.claude/settings.local.json`, because it writes to whatever `DATABASE_URL` points at.
+- Ingestion is deliberately not pre-approved in `.claude/settings.local.json`, because `--remote` writes to the Railway database named by the `DATABASE_URL` in `.env`.
 - Every Markdown file name under `playbook/` is upper case (extension stays `.md`); `ROSTER.md` does not state this.
 - CI has `test` (push and pull request) and `browser` (pull request only, `REQUIRE_CHROMIUM=1`). `browser` is five parallel jobs, `browser-shards` (a matrix; each job asks `python -m tools.browser_shards` for its share of the test files, `architecture/SANDBOX.md`), and a small job named `browser` that passes only when every shard did; that name stays the required check next to `test` and `lint`, whatever the number of shards. `main` accepts only pull-request commits, so a push to `main` runs only `test`, which keeps Railway's "Wait for CI" fast. Required checks match the job name, so the fast job keeps the name `test`. No xdist: the sharding is by job. Never wait on async work with `page.wait_for_function` (it does not await a Promise); use `wait_until`. The smoke tests cover INVARIANTS 4, 9, 10, 11, 16 and 17.
 

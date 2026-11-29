@@ -6,12 +6,13 @@ of those season medians: one constant, rounded like every TPS Proportion % on th
 
 The season medians are stored in `nfl_tps_proportion_medians`, so the website never reads the stat
 table for it. They are rebuilt whole (delete, then insert, every season of the table) at the end of
-every NFL ingestion, and `python -m database.nfl_baseline` rebuilds them alone against whatever
-`DATABASE_URL` points at, which is how a table that was just created gets its first rows.
+every NFL ingestion, and `python -m database.nfl_baseline [--remote]` rebuilds them alone, in the local file or in
+Railway (`--remote`), which is how a table that was just created gets its first rows.
 """
 
 from __future__ import annotations
 
+import argparse
 import statistics
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -21,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from database.columns import TPS_PROPORTION_DECIMALS, tps_proportion_pct
 from database.db_models import Base, NFLPassBlockStat, NFLTpsProportionMedian
-from database.session import SessionLocal, engine
+from database.session import SessionLocal, database_engine, use_database
 
 CENTER_POSITION = "C"
 
@@ -139,7 +140,17 @@ def rebuild_and_report(sess: Session) -> None:
 
 def main() -> None:
     """Rebuild the baseline alone, creating its table first if it is missing."""
-    Base.metadata.create_all(engine)
+    parser = argparse.ArgumentParser(
+        description="Rebuild the NFL TPS Proportion % baseline."
+    )
+    parser.add_argument(
+        "--remote",
+        action="store_true",
+        help="Use Railway (the DATABASE_URL in .env) instead of the local SQLite file.",
+    )
+    use_database(local=not parser.parse_args().remote)
+
+    Base.metadata.create_all(database_engine())
 
     with SessionLocal() as sess:
         rebuild_and_report(sess)

@@ -24,6 +24,7 @@ def session_factory(monkeypatch):
 
     factory = sessionmaker(engine, expire_on_commit=False)
     monkeypatch.setattr(midseason_trades, "SessionLocal", factory)
+    monkeypatch.setattr(midseason_trades, "use_database", lambda local: None)
     return factory
 
 
@@ -159,3 +160,17 @@ def test_a_bad_entry_is_skipped_and_the_rest_still_run(session_factory, capsys):
 
     assert by_name == {"Jon Rush": "BUF", "Max Edge": "PHI"}
     assert "nothing updated" in capsys.readouterr().out
+
+
+def test_the_local_flag_defaults_to_local_and_reaches_both_entry_points(
+    session_factory, monkeypatch
+):
+    chosen = []
+    monkeypatch.setattr(midseason_trades, "use_database", chosen.append)
+
+    midseason_trades.update_traded_player_team("Nobody", "BUF")
+    midseason_trades.update_traded_player_team("Nobody", "BUF", local=False)
+    midseason_trades.update_traded_players(("Nobody", "BUF"))
+    midseason_trades.update_traded_players(("Nobody", "BUF"), local=False)
+
+    assert chosen == [True, False, True, False]
