@@ -32,8 +32,8 @@
    `--data-dir` is honoured; an explicit `--seasons` still overrides it.
    **Career members (college only).** The college run ends by rebuilding `ncaaf_pass_rush_career_members` and
    `ncaaf_pass_block_career_members` (`database/career.py`: `player_id` and a `CareerStatus`), whole, never
-   incrementally. `Joined NFL` = the `player_id` also in the NFL table of the same category; `Prospects` = a row in `MAX(season)` of the college table (read from the table, never from `--seasons`) and
-   not Joined NFL. The NFL run never rebuilds them, so run the NFL ingestion first when both run. The college
+   incrementally. `NFL Alumni` = the `player_id` also in the NFL table of the same category; `Prospects` = a row in `MAX(season)` of the college table (read from the table, never from `--seasons`) and
+   not NFL Alumni. The NFL run never rebuilds them, so run the NFL ingestion first when both run. The college
    pass-rush table also keeps four snap counts (`pass_rush_snaps`, `pass_play_snaps` and the TPS pair) that
    only the Career merge reads; they are not in `PASS_RUSH_DATA_COLUMNS` and never in the API payload.
    **Career API.** `build_career_router()` is mounted at `/api/ncaaf/career`: `/metadata` (statuses, per-category
@@ -64,7 +64,7 @@
    *optional* query param — omitted, it returns every position in the category in one response. The college
    metadata adds `conference_order` and `team_conferences` (`{season: {franchise_id: conference}}`, read from
    the loaded rows), and its `teams` are keyed by franchise id with no colour (the frontend falls back to a
-   neutral grey). College thresholds are their own (`NCAAF_DEFAULT_THRESHOLDS` 220 / 300 and
+   neutral grey). The NFL metadata adds `team_eras` (`teams/nfl.py`'s `TEAM_ERAS`: the Raiders' `OAK` is last used in 2019 and `LV` first in 2020, so `TEAMS` has 33 codes and 32 are live in a season; `upsert_nfl_teams` stores both). College thresholds are their own (`NCAAF_DEFAULT_THRESHOLDS` 220 / 300 and
    `NCAAF_DYNAMIC_THRESHOLDS` in `config/thresholds.py`). Measured on the real data (2025/2026): the biggest college
    response (pass rush) is about 500 KB raw against about 150 KB for the NFL (the app compresses every
    response of 1,000 bytes or more with `GZipMiddleware`, about 65 KB for that one). `/health` stays a plain route.

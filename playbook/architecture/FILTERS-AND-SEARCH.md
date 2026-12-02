@@ -25,7 +25,7 @@ The Teams header's ⓘ carries the complementary half: Teams only *highlights* (
 `render.js`'s `isDimmed`), never shrinks the percentile pool — which is determined by position and
 snap threshold alone. If Teams ever starts filtering the pool, that popover's text is wrong.
 
-**Career: the Status Filter only dims.** On `/ncaaf-career` the Status Filter (Joined NFL, Prospects; only Prospects is lit by default, Joined NFL stays in the pool as the dimmed yardstick) behaves like Teams: it is Apply-gated and joins the same union in `render()`'s `isDimmed`: a player is lit when his
+**Career: the Status Filter only dims.** On `/ncaaf-career` the Status Filter (NFL Alumni, Prospects; only Prospects is lit by default, NFL Alumni stays in the pool as the dimmed yardstick) behaves like Teams: it is Apply-gated and joins the same union in `render()`'s `isDimmed`: a player is lit when his
 status is lit, or his team is chosen, or his name is selected (a status that is off lights nobody by itself). Because a full
 Teams selection already lights everyone, the Career page starts with **No Teams** (`main.js`'s `setUpCareerControls()`), so
 the lit status shows at first. The Status Filter never changes the percentile pool. A switch under the Status button, "Enable Status" (on at first), takes Status out of the union when it is off (Apply-gated; `litStatusesText()` then returns an empty string and the ticks are kept), so Teams and Players can work alone. The two bars do not follow the Status Filter:
@@ -137,3 +137,4 @@ see the header comments in `workspace.js` and `merge-card.js`.
 - The shared rule treats a record with no threshold value as not eligible. The old pool check let such a record through at a threshold of 0; it only matters if a record
   ever lacks its threshold column.
 
+**A team that moved changes code (OAK, then LV).** The Raiders are `OAK` in the 2018 and 2019 data and `LV` from 2020, so `teams/nfl.py` lists both codes (`TEAMS`, 33 entries) and `TEAM_ERAS` gives each its season range and its `twin`. The NFL metadata carries `team_eras` (the NCAAF metadata does not), `config.js` lists both codes in AFC West, and `teamGroups()` keeps only the code in use in the chosen season (`team-eras.js`), so the checklist always has 32 boxes and the "full 32" rule above holds in every season. A tick on one code is remembered for its twin too (`populateTeamsChecklist()`), so choosing the Raiders in 2025 still has them chosen after switching to 2019. Stored rows keep the code PFF used, so a player's 2019 row says `OAK` and a 2020 row `LV`; the OAK logo is a copy of the LV one (same shield). Tests: `test_nfl_teams.py`, `tests/js/team_eras.test.mjs`.

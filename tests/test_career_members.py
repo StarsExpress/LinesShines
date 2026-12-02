@@ -1,7 +1,7 @@
 """Tests for database/career.py: who is on the college Career page.
 
-A member is Joined NFL (the player_id also sits in the NFL table of the same category)
-or a Prospect (a row in the latest college season, and not Joined NFL).
+A member is NFL Alumni (the player_id also sits in the NFL table of the same category)
+or a Prospect (a row in the latest college season, and not NFL Alumni).
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from database.db_models import (
 )
 
 AKRON_ID = 102  # MAC.
-JOINED = CareerStatus.JOINED_NFL.value
+JOINED = CareerStatus.NFL_ALUMNI.value
 PROSPECT = CareerStatus.PROSPECTS.value
 
 PASS_RUSH_TABLES = career.CAREER_TABLES[0]
@@ -64,7 +64,7 @@ def _members(sess, member_model) -> dict[int, str]:
     return {member.player_id: member.status for member in sess.query(member_model)}
 
 
-def test_a_player_also_in_the_nfl_table_is_joined_nfl(sess):
+def test_a_player_also_in_the_nfl_table_is_nfl_alumni(sess):
     sess.add(_college_row(NCAAFPassRushStat, 2024, 1))
     sess.add(_nfl_row(NFLPassRushStat, 2025, 1))
     sess.commit()
@@ -94,7 +94,7 @@ def test_a_player_in_neither_group_is_not_a_member(sess):
     assert _members(sess, NCAAFPassRushCareerMember) == {4: PROSPECT}
 
 
-def test_a_joined_nfl_player_in_the_latest_season_is_not_also_a_prospect(sess):
+def test_a_nfl_alumni_player_in_the_latest_season_is_not_also_a_prospect(sess):
     sess.add(_college_row(NCAAFPassRushStat, 2025, 5))
     sess.add(_nfl_row(NFLPassRushStat, 2026, 5))
     sess.commit()
@@ -149,7 +149,7 @@ def test_rebuilding_twice_gives_the_same_members(sess):
 
 
 def test_each_category_matches_against_its_own_nfl_table(sess):
-    # He is in the NFL pass-rush table only, so he is Joined NFL for the front 7
+    # He is in the NFL pass-rush table only, so he is NFL Alumni for the front 7
     # and a Prospect for the OL (a college tackle who plays on the edge in the
     # pros is not flagged; accepted, rare).
     sess.add(_college_row(NCAAFPassRushStat, 2025, 11))

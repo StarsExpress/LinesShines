@@ -667,7 +667,7 @@ def _career_rec(player, opp, status, position="ED"):
     return {"player": player, "position": position, FIELD: opp, "status": status}
 
 
-JOINED = "Joined NFL"
+JOINED = "NFL Alumni"
 PROSPECT = "Prospects"
 CAREER_POOL = [
     _career_rec("J-high", 400, JOINED),

@@ -174,3 +174,15 @@ def test_the_local_flag_defaults_to_local_and_reaches_both_entry_points(
     midseason_trades.update_traded_players(("Nobody", "BUF"), local=False)
 
     assert chosen == [True, False, True, False]
+
+
+def test_a_team_code_retired_before_this_season_is_not_a_destination(
+    session_factory, capsys
+):
+    _add(session_factory, NFLPassRushStat, **_rusher())
+
+    midseason_trades.update_traded_player_team("Jon Rush", "OAK")
+
+    assert "'OAK' is not a team code" in capsys.readouterr().out
+    with session_factory() as sess:
+        assert sess.query(NFLPassRushStat).one().team_code == "BUF"

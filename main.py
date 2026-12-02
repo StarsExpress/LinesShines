@@ -65,6 +65,7 @@ from database.db_models import (
 from database.nfl_baseline import nfl_tps_proportion_baseline
 from database.session import SessionLocal, engine
 from teams.ncaaf import SCOPED_CONFERENCES
+from teams.nfl import TEAM_ERAS
 
 # Railway sets this per-deploy; falls back to "dev" for local runs. Used to
 # cache-bust static assets referenced from index.html so iOS Safari (and
@@ -299,6 +300,7 @@ class _LeagueApi:
     shows_nfl_baseline: bool = (
         False  # Its charts draw the NFL TPS Proportion % baseline.
     )
+    team_eras: dict | None = None  # A moved team's first or last season, by code.
 
 
 def _conference_payload(sess: Session, league: _LeagueApi) -> dict:
@@ -394,6 +396,7 @@ def build_api_router(league: _LeagueApi) -> APIRouter:
             **category_payload,
             **conference_payload,
             **baseline_payload,
+            **({"team_eras": league.team_eras} if league.team_eras else {}),
             "teams": {
                 getattr(team, league.team_id_attr): {
                     "full_name": team.full_name,
@@ -463,6 +466,7 @@ NFL_API = _LeagueApi(
     league=League.NFL,
     team_model=NFLTeam,
     team_id_attr="code",
+    team_eras=TEAM_ERAS,
     categories=(
         _CategoryApi(
             key="pass_rush",

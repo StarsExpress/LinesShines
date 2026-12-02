@@ -134,10 +134,10 @@
       <span class="meta-segment">&nbsp;&nbsp;·&nbsp;&nbsp;Downloaded PFF data stays private</span>
       {{META_BREAK}}
       <span class="meta-segment"
-        ><span class="meta-dot">&nbsp;&nbsp;·&nbsp;&nbsp;</span>Median lines are calculated according to current filter</span
+        ><span class="meta-dot">&nbsp;&nbsp;·&nbsp;&nbsp;</span>Median lines are calculated according to current
+        filter</span
       >
-      {{SCOPE_SEGMENT}}
-      {{META_NOTE}}
+      {{SCOPE_SEGMENT}} {{META_NOTE}}
     </p>
 
     <main class="layout">
@@ -155,7 +155,7 @@
           </div>
 
           <!-- Career page only (main.js unhides it and hides Season): the two
-           kinds of Career member. Only Prospects is lit at first; Joined NFL
+           kinds of Career member. Only Prospects is lit at first; NFL Alumni
            stays in the pool as the yardstick, dimmed. It only dims, like Teams; it never
            changes the percentile pool. -->
           <div class="control control-status" id="status-control" hidden>
@@ -193,8 +193,8 @@
               <div class="teams-dropdown status-dropdown" id="status-dropdown" hidden>
                 <div class="teams-checklist">
                   <label class="team-option">
-                    <input type="checkbox" id="status-joined" value="Joined NFL" />
-                    <span>Joined NFL</span>
+                    <input type="checkbox" id="status-joined" value="NFL Alumni" />
+                    <span>NFL Alumni</span>
                   </label>
                   <label class="team-option">
                     <input type="checkbox" id="status-prospect" value="Prospects" checked />
@@ -335,7 +335,7 @@
 
           <div class="control control-slider" id="threshold-control">
             <label for="threshold-slider">
-              <span id="threshold-status-label" hidden>Joined NFL · </span>Min
+              <span id="threshold-status-label" hidden>NFL Alumni · </span>Min
               <span id="threshold-field-label">opportunities</span>
             </label>
             <div class="threshold-row">

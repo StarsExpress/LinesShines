@@ -10,7 +10,7 @@ installBrowser({ career: true });
 
 const data = await import("../../frontend/data.js");
 
-const JOINED = "Joined NFL";
+const JOINED = "NFL Alumni";
 const PROSPECTS = "Prospects";
 
 // (player, status, position, opportunities, metric value).

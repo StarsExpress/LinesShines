@@ -88,14 +88,14 @@ import {
 let previousSeasonValue = null;
 
 // The Career page has no Season: it shows the Status Filter in its place, a second
-// threshold bar (Prospects), and names the first bar after Joined NFL.
+// threshold bar (Prospects), and names the first bar after NFL Alumni.
 function setUpCareerControls() {
   if (!IS_CAREER) return;
   els.seasonControl.hidden = true;
   els.statusControl.hidden = false;
   els.thresholdProspectControl.hidden = false;
   els.thresholdStatusLabel.hidden = false;
-  // Joined NFL starts switched off: grey its bar and set the button's label.
+  // NFL Alumni starts switched off: grey its bar and set the button's label.
   syncStatusBars();
   // Teams, Players and Status combine as a union, so with every team lit nothing
   // would be dimmed and Status would show nothing. Career starts with no team picked.
@@ -214,7 +214,7 @@ function attachEvents() {
         {
           bullets: [
             "Prospects: still playing in the latest college season.",
-            "Joined NFL: played NCAAF and appeared in NFL — prospects' benchmark.",
+            "NFL Alumni: played NCAAF and appeared in NFL — prospects' benchmark.",
             "Enable Status: off, and Status leaves the highlights — only Teams and Players light players.",
           ],
         },

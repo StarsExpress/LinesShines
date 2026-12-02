@@ -24,7 +24,7 @@ class League(str, Enum):
 class CareerStatus(str, Enum):
     """Who is on the college Career page. The value is what the table stores and the page shows."""
 
-    JOINED_NFL = "Joined NFL"
+    NFL_ALUMNI = "NFL Alumni"
     PROSPECTS = "Prospects"
 
 

@@ -23,8 +23,8 @@ DEFAULT_THRESHOLDS: dict[str, int] = {
 # Key, which means current season, must be "renamed" when a new season comes.
 DYNAMIC_THRESHOLDS: dict[int, dict[str, int]] = {
     2026: {
-        "pass_rush": 120,  # Min PR Opp for pass rush filter.
-        "pass_block": 180,  # Min Non Spike PB Snaps for pass block filter.
+        "pass_rush": 150,  # Min PR Opp for pass rush filter.
+        "pass_block": 200,  # Min Non Spike PB Snaps for pass block filter.
     },
 }
 
@@ -41,25 +41,25 @@ NCAAF_DEFAULT_THRESHOLDS: dict[str, int] = {
 # of about 2/3 of the static values (a college season has about 12 games).
 NCAAF_DYNAMIC_THRESHOLDS: dict[int, dict[str, int]] = {
     2026: {
-        "pass_rush": 170,  # Min PR Opp for pass rush filter.
-        "pass_block": 280,  # Min Non Spike PB Snaps for pass block filter.
+        "pass_rush": 230,  # Min PR Opp for pass rush filter.
+        "pass_block": 330,  # Min Non Spike PB Snaps for pass block filter.
     },
 }
 
 # The college Career page has no season, so no dynamic entry, and two thresholds per
-# category: a Joined NFL player must have played more college snaps than a Prospect,
+# category: an NFL Alumni player must have played more college snaps than a Prospect,
 # whose few snaps (a young player) still make a projection worth showing. The
 # numbers count the merged career (summed PR Opp, summed Non Spike PB Snaps). The owner
 # tunes them by running the page locally; the front 7 pair was set that way, the OL pair
 # is still a starting point.
 NCAAF_CAREER_DEFAULT_THRESHOLDS: dict[str, dict[str, int]] = {
     "pass_rush": {
-        CareerStatus.JOINED_NFL.value: 440,
-        CareerStatus.PROSPECTS.value: 320,
+        CareerStatus.NFL_ALUMNI.value: 440,
+        CareerStatus.PROSPECTS.value: 400,
     },
     "pass_block": {
-        CareerStatus.JOINED_NFL.value: 680,
-        CareerStatus.PROSPECTS.value: 560,
+        CareerStatus.NFL_ALUMNI.value: 660,
+        CareerStatus.PROSPECTS.value: 580,
     },
 }
 

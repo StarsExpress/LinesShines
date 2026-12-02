@@ -38,7 +38,7 @@
  */
 export const COMPARISON_MIN_MEMBERS = 2;
 
-export const JOINED_NFL = "Joined NFL";
+export const NFL_ALUMNI = "NFL Alumni";
 export const PROSPECTS = "Prospects";
 
 // A threshold is a plain number on a Season page. The Career page has two bars,

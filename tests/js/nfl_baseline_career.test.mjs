@@ -25,7 +25,7 @@ function drawn(baseline) {
     [30, 40, 50].map((proportion, i) => ({
       player: `Player ${i}`,
       abbr_name: `P. ${i}`,
-      status: "Joined NFL",
+      status: "NFL Alumni",
       team: "AAA",
       conference: "C",
       position: "C",

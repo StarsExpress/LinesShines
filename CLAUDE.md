@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 LinesShines · 鋒光 — a scatter-plot dashboard of PFF-derived pass-rush (front-7) and pass-block
-(offensive-line) metrics for NFL players, 2022–2026. Single deployable FastAPI service (`main.py`)
+(offensive-line) metrics for NFL players, 2018–2026. Single deployable FastAPI service (`main.py`)
 that serves both the JSON API and the static frontend, backed by SQLite locally / Postgres on Railway.
 
 ## Commands

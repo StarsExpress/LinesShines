@@ -12,7 +12,7 @@ const data = await import("../../frontend/data.js");
 const { render } = await import("../../frontend/render.js");
 const { DIM_OPACITY } = await import("../../frontend/config.js");
 
-const JOINED = "Joined NFL";
+const JOINED = "NFL Alumni";
 const PROSPECTS = "Prospects";
 
 // (player, status, team, opportunities). Bars: Joined 300, Prospects 150. "P-short" is a Prospect under his bar.

@@ -27,7 +27,7 @@ import {
   thresholdClauses,
   scopeNote,
 } from "./data.js";
-import { meetsThreshold, JOINED_NFL } from "./pinned-impact.js";
+import { meetsThreshold, NFL_ALUMNI } from "./pinned-impact.js";
 import { LINEMATE_POSITIONS, LINEMATE_SIZE_REMINDER_AT } from "./config.js";
 import {
   ordinal,
@@ -142,7 +142,7 @@ export function computeLinemateRoster(anchorRecord) {
       r.player !== anchorRecord.player &&
       // Career: the roster is "NFL Alumni", so only same-school, same-line members who
       // reached the NFL. On a Season page there is no status and this is always true.
-      (!IS_CAREER || r.status === JOINED_NFL) &&
+      (!IS_CAREER || r.status === NFL_ALUMNI) &&
       meetsThreshold(r, cat.threshold_field, threshold)
   );
 
@@ -601,11 +601,11 @@ export function renderLinemateCardBody(entry) {
   // regardless of the anchor toggle — this is the threshold talking, not a
   // literal count of the table's current rows.
   const rosterNoteEl = cardEl.querySelector(".linemate-card-roster-note");
-  // Every NFL alumnus is Joined NFL, so only that status's bar applies to the roster.
+  // Every NFL alumnus has the NFL Alumni status, so only that status's bar applies to the roster.
   const rosterThreshold = thresholdClauses(
     appliedThreshold(),
     thresholdFieldLabel(cat),
-    IS_CAREER ? JOINED_NFL : null
+    IS_CAREER ? NFL_ALUMNI : null
   ).join(" / ");
   rosterNoteEl.textContent = `${roster.length} ${roster.length === 1 ? noun.one : noun.many} with ${rosterThreshold}.`;
 

@@ -14,13 +14,13 @@ from database.db_models import (
 )
 from main import SessionLocal
 
-JOINED = CareerStatus.JOINED_NFL.value
+JOINED = CareerStatus.NFL_ALUMNI.value
 PROSPECT = CareerStatus.PROSPECTS.value
 AKRON_ID = 102
 # A Career Teams entry is the school plus the conference of the member's last season.
 AKRON_KEY = f"{AKRON_ID}|MAC"
 
-# The default bars of the front 7 (Joined NFL stricter than Prospects).
+# The default bars of the front 7 (NFL Alumni stricter than Prospects).
 DEFAULTS = NCAAF_CAREER_DEFAULT_THRESHOLDS["pass_rush"]
 JOINED_BAR = DEFAULTS[JOINED]
 PROSPECT_BAR = DEFAULTS[PROSPECT]
@@ -161,7 +161,7 @@ def test_only_prospects_is_lit_at_first(page):
 
 
 def test_both_bars_stay_fully_usable_whatever_status_is_lit(page):
-    # Joined NFL is off at first; its bar is neither greyed nor tied to the Status Filter.
+    # NFL Alumni is off at first; its bar is neither greyed nor tied to the Status Filter.
     for control in ("#threshold-control", "#prospect-threshold-control"):
         assert not _is_muted(page, control)
         assert _opacity(page, control) == "1"
@@ -184,7 +184,7 @@ def test_the_status_summary_follows_the_ticks(page):
 
     page.click("#status-prospect")
 
-    assert page.inner_text("#status-select-summary") == "Joined NFL"
+    assert page.inner_text("#status-select-summary") == "NFL Alumni"
 
     page.click("#status-joined")
 
@@ -206,7 +206,7 @@ def test_each_player_must_clear_the_bar_of_his_own_status(page):
     assert _pool_ids(page) == [1, 2, 5]
 
 
-def test_lighting_joined_nfl_only_changes_the_dimming_and_never_the_pool(page):
+def test_lighting_nfl_alumni_only_changes_the_dimming_and_never_the_pool(page):
     _toggle_status(page, "#status-joined")
 
     assert not _is_muted(page, "#threshold-control")
@@ -220,7 +220,7 @@ def test_lighting_joined_nfl_only_changes_the_dimming_and_never_the_pool(page):
 
 
 def test_a_switched_off_status_still_counts_toward_the_pool_through_its_bar(page):
-    # Joined NFL is off at first, yet lowering its bar brings player 4 into the pool.
+    # NFL Alumni is off at first, yet lowering its bar brings player 4 into the pool.
     _set_bar(page, "#threshold-number", JOINED_BAR - 60)
     _apply_and_wait(page, "threshold", JOINED_BAR - 60)
 
@@ -241,12 +241,12 @@ def test_the_chart_title_names_career_and_the_subtitle_counts_each_status(page):
     assert " Career " in title["text"]
     assert title["text"].startswith("NCAAF ")
 
-    # Two lines: Prospects first, then Joined NFL, each with its own count and bar.
+    # Two lines: Prospects first, then NFL Alumni, each with its own count and bar.
     prospect_line, joined_line = subtitle.split("<br>")
 
     assert prospect_line.startswith("2 Prospects with at least ")
     assert f"at least {PROSPECT_BAR} " in prospect_line
-    assert joined_line.startswith("1 Joined NFL with at least ")
+    assert joined_line.startswith("1 NFL Alumni with at least ")
     assert f"at least {JOINED_BAR} " in joined_line
 
 
@@ -365,9 +365,9 @@ def test_the_ticks_are_kept_while_enable_status_is_off_and_come_back_on(page):
     assert _lit_players(page) == [1, 2, 5]
 
 
-def test_the_nfl_alumni_roster_is_joined_nfl_only(page):
+def test_the_nfl_alumni_roster_is_nfl_alumni_only(page):
     # Anchor is a Prospect; his card's roster is the school's same-line players who
-    # reached the NFL and clear the Joined NFL bar. Player 4 is Joined NFL but below the bar,
+    # reached the NFL and clear the NFL Alumni bar. Player 4 is NFL Alumni but below the bar,
     # Player 5 clears his own bar but is a Prospect — neither is an alum.
     out = page.evaluate("""async () => {
   const d = await import('/data.js');
@@ -378,7 +378,7 @@ def test_the_nfl_alumni_roster_is_joined_nfl_only(page):
 }""")
 
     assert out["players"] == ["Player 1"]
-    assert set(out["statuses"]) == {"Joined NFL"}
+    assert set(out["statuses"]) == {"NFL Alumni"}
 
 
 def test_the_career_cards_are_named_nfl_alumni(page):
@@ -448,7 +448,7 @@ def test_a_career_player_card_marks_the_status_and_writes_the_bar_of_each_status
     assert out["lead"].startswith("Percentiles calculated among ")
     assert out["lead"].endswith(":")
     assert out["lines"] == [
-        f"Joined NFL: ≥ {out['bars']['joined']} {out['label']}.",
+        f"NFL Alumni: ≥ {out['bars']['joined']} {out['label']}.",
         f"Prospects: ≥ {out['bars']['prospect']} {out['label']}.",
     ]
 
@@ -476,7 +476,7 @@ def test_the_nfl_alumni_card_has_no_line_summary(page):
     assert "RSWA" not in out["visibleText"]
 
 
-def test_the_nfl_alumni_card_marks_the_status_and_states_only_the_joined_nfl_bar(page):
+def test_the_nfl_alumni_card_marks_the_status_and_states_only_the_nfl_alumni_bar(page):
     out = page.evaluate("""async () => {
   const d = await import('/data.js');
   const l = await import('/linemate-card.js');
@@ -513,11 +513,11 @@ def test_a_career_comparison_card_marks_each_status_and_writes_both_bars(page):
   };
 }""")
 
-    assert out["status"] == ["Joined NFL", "Prospects"]
+    assert out["status"] == ["NFL Alumni", "Prospects"]
     assert out["lead"].startswith("Percentiles calculated among ")
     assert out["lead"].endswith(":")
     assert out["lines"] == [
-        f"Joined NFL: ≥ {out['bars']['joined']} {out['label']}.",
+        f"NFL Alumni: ≥ {out['bars']['joined']} {out['label']}.",
         f"Prospects: ≥ {out['bars']['prospect']} {out['label']}.",
     ]
 
