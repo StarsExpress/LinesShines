@@ -147,7 +147,7 @@ describe("#9 Comparison Cards", () => {
 });
 
 describe("#9 on the Career page", () => {
-  const JOINED = "Joined NFL";
+  const JOINED = "NFL Alumni";
   const PROSPECTS = "Prospects";
   const career = (player, opportunities, status) => ({ player, position: "ED", [FIELD]: opportunities, status });
   const CAREER_POOL = [
@@ -219,8 +219,8 @@ describe("#17 one eligibility function", () => {
 
   test("on Career each player is judged against the bar of his own status", () => {
     const pool = [
-      { player: "J-high", position: "ED", [FIELD]: 400, status: "Joined NFL" },
-      { player: "J-low", position: "ED", [FIELD]: 200, status: "Joined NFL" },
+      { player: "J-high", position: "ED", [FIELD]: 400, status: "NFL Alumni" },
+      { player: "J-low", position: "ED", [FIELD]: 200, status: "NFL Alumni" },
       { player: "P-high", position: "ED", [FIELD]: 200, status: "Prospects" },
       { player: "P-low", position: "ED", [FIELD]: 100, status: "Prospects" },
     ];

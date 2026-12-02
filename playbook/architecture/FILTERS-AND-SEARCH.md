@@ -25,7 +25,7 @@ The Teams header's ⓘ carries the complementary half: Teams only *highlights* (
 `render.js`'s `isDimmed`), never shrinks the percentile pool — which is determined by position and
 snap threshold alone. If Teams ever starts filtering the pool, that popover's text is wrong.
 
-**Career: the Status Filter only dims.** On `/ncaaf-career` the Status Filter (Joined NFL, Prospects; only Prospects is lit by default, Joined NFL stays in the pool as the dimmed yardstick) behaves like Teams: it is Apply-gated and joins the same union in `render()`'s `isDimmed`: a player is lit when his
+**Career: the Status Filter only dims.** On `/ncaaf-career` the Status Filter (NFL Alumni, Prospects; only Prospects is lit by default, NFL Alumni stays in the pool as the dimmed yardstick) behaves like Teams: it is Apply-gated and joins the same union in `render()`'s `isDimmed`: a player is lit when his
 status is lit, or his team is chosen, or his name is selected (a status that is off lights nobody by itself). Because a full
 Teams selection already lights everyone, the Career page starts with **No Teams** (`main.js`'s `setUpCareerControls()`), so
 the lit status shows at first. The Status Filter never changes the percentile pool. A switch under the Status button, "Enable Status" (on at first), takes Status out of the union when it is off (Apply-gated; `litStatusesText()` then returns an empty string and the ticks are kept), so Teams and Players can work alone. The two bars do not follow the Status Filter:

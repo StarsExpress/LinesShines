@@ -30,7 +30,7 @@ flowchart TD
     nfl["1. Ingest NFL seasons"]
     ncaaf["2. Ingest NCAAF seasons"]
     members["3. Rebuild Career members<br/>whole, never incrementally"]
-    stale["An NFL-only run leaves Joined NFL stale<br/>until the next college run"]
+    stale["An NFL-only run leaves NFL Alumni stale<br/>until the next college run"]
 
     nfl --> ncaaf --> members
     nfl -.-> stale
@@ -91,7 +91,7 @@ flowchart TD
     player["A college player"]
     joined{"player_id also in the NFL table<br/>of the same category?"}
     latest{"has a row in the latest<br/>college season in the table?"}
-    jn["Joined NFL"]
+    jn["NFL Alumni"]
     pr["Prospects"]
     out["Not a Career member"]
 

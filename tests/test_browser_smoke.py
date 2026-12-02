@@ -15,10 +15,12 @@ from database.db_models import (
     NFLPassRushStat,
     NFLTeam,
 )
+from config import DEFAULT_THRESHOLDS
 from main import SessionLocal
 
 # (full name, abbreviated name, team, pass rush opportunities). Ten edge rushers spread
-# evenly above the default bar of 230, so a higher bar can cut the pool at any point.
+# evenly above the default bar (`DEFAULT_THRESHOLD`, 230 when these rows were written; keep every
+# row above it), so a higher bar can cut the pool at any point.
 EDGE_PLAYERS = [
     ("Aaron Able", "A. Able", "BUF", 400),
     ("Brian Baker", "B. Baker", "MIA", 380),
@@ -38,7 +40,7 @@ INTERIOR_PLAYERS = [
     ("Leo Lane", "L. Lane", "MIA", 260),
 ]
 
-DEFAULT_THRESHOLD = 230
+DEFAULT_THRESHOLD = DEFAULT_THRESHOLDS["pass_rush"]
 ORDINAL_PATTERN = re.compile(r"^\d+(st|nd|rd|th)$")
 # What a metric cell shows for a metric the seeded rows leave empty.
 NO_VALUE = "—"

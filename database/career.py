@@ -2,10 +2,10 @@
 
 Career Stats lists only two kinds of college player, and the two never overlap:
 
-- Joined NFL: the `player_id` also occurs in the NFL table of the same category.
+- NFL Alumni: the `player_id` also occurs in the NFL table of the same category.
   A college player keeps his PFF id in the NFL files, so the id is the link.
 - Prospects: the player has a row in the latest college season and is
-  not Joined NFL.
+  not NFL Alumni.
 
 The membership is precomputed into one small table per category, so the website
 never runs the join. It holds no stat and no percentile: the Career row of each
@@ -90,7 +90,7 @@ def rebuild_career_members(sess: Session, tables: _CareerTables) -> dict[str, in
     sess.add_all(
         [
             tables.member_model(
-                player_id=player_id, status=CareerStatus.JOINED_NFL.value
+                player_id=player_id, status=CareerStatus.NFL_ALUMNI.value
             )
             for player_id in sorted(joined_ids)
         ]
@@ -106,7 +106,7 @@ def rebuild_career_members(sess: Session, tables: _CareerTables) -> dict[str, in
     sess.commit()
 
     return {
-        CareerStatus.JOINED_NFL.value: len(joined_ids),
+        CareerStatus.NFL_ALUMNI.value: len(joined_ids),
         CareerStatus.PROSPECTS.value: len(prospect_ids),
     }
 
@@ -123,5 +123,5 @@ def rebuild_all_career_members(sess: Session) -> None:
         if nfl_row_count == 0:
             print(
                 f"  Warning: the NFL {tables.label} table is empty, so nobody can be "
-                "Joined NFL. Run the NFL ingestion first."
+                "NFL Alumni. Run the NFL ingestion first."
             )

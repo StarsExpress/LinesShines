@@ -30,7 +30,7 @@ AKRON_ID = 102  # MAC.
 ALABAMA_ID = 103  # SEC.
 TEXAS_ID = 311  # Big 12 until 2023, SEC from 2024.
 UCLA_ID = 324  # Pac-12 until 2023, B1G from 2024.
-JOINED = CareerStatus.JOINED_NFL.value
+JOINED = CareerStatus.NFL_ALUMNI.value
 PROSPECT = CareerStatus.PROSPECTS.value
 FRONT_7 = ("ED", "DI")
 
@@ -407,7 +407,7 @@ def test_career_metadata_lists_statuses_positions_and_two_thresholds(
     assert "tps_note" in body
 
 
-def test_the_joined_nfl_threshold_is_stricter_than_the_prospect_one():
+def test_the_nfl_alumni_threshold_is_stricter_than_the_prospect_one():
     for thresholds in NCAAF_CAREER_DEFAULT_THRESHOLDS.values():
         assert thresholds[JOINED] > thresholds[PROSPECT]
 

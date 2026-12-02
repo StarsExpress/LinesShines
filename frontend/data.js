@@ -10,7 +10,7 @@
  * assignment, same order, same timing as the original app.js.
  */
 import { els } from "./dom.js";
-import { thresholdSpec, meetsThreshold, JOINED_NFL, PROSPECTS } from "./pinned-impact.js";
+import { thresholdSpec, meetsThreshold, NFL_ALUMNI, PROSPECTS } from "./pinned-impact.js";
 
 // The page's league (NFL or NCAAF), filled into index.html by main.py: the API
 // prefix, the logo folder, how the Teams checklist is grouped and how a team is
@@ -129,17 +129,17 @@ export function thresholdPhrase(spec) {
 }
 
 // The threshold as clauses a card can print: one ("≥ 300 pass rush opportunities") on
-// a Season page, one per status on Career ("≥ 450 pass rush opportunities (Joined NFL)",
+// a Season page, one per status on Career ("≥ 450 pass rush opportunities (NFL Alumni)",
 // "≥ 350 pass rush opportunities (Prospects)"). `onlyStatus` keeps just that
 // status's bar, unlabelled, for a card whose whole roster has that one status.
 export function thresholdClauses(spec, fieldLabel, onlyStatus = null) {
   if (typeof spec === "number") return [`≥ ${spec} ${fieldLabel}`];
 
-  if (onlyStatus === JOINED_NFL) return [`≥ ${spec.joined} ${fieldLabel}`];
+  if (onlyStatus === NFL_ALUMNI) return [`≥ ${spec.joined} ${fieldLabel}`];
 
   if (onlyStatus === PROSPECTS) return [`≥ ${spec.prospect} ${fieldLabel}`];
 
-  return [`≥ ${spec.joined} ${fieldLabel} (${JOINED_NFL})`, `≥ ${spec.prospect} ${fieldLabel} (${PROSPECTS})`];
+  return [`≥ ${spec.joined} ${fieldLabel} (${NFL_ALUMNI})`, `≥ ${spec.prospect} ${fieldLabel} (${PROSPECTS})`];
 }
 
 // The unit a pool bar is counted in. Every OL card says "only non-spike pass block snaps are considered"
@@ -149,13 +149,13 @@ export function thresholdPoolUnit(cat) {
 }
 
 // The bars as label / value pairs a card lists under "Percentiles calculated among 91 ED:": one pair on a
-// Season page ("Players" / "≥ 170 pass rush opportunities."), one per status on Career ("Joined NFL:" /
+// Season page ("Players" / "≥ 170 pass rush opportunities."), one per status on Career ("NFL Alumni:" /
 // "≥ 450 pass rush opportunities.").
 export function thresholdPoolLines(spec, unit) {
   if (typeof spec === "number") return [{ label: "Players", value: `≥ ${spec} ${unit}.` }];
 
   return [
-    { label: `${JOINED_NFL}:`, value: `≥ ${spec.joined} ${unit}.` },
+    { label: `${NFL_ALUMNI}:`, value: `≥ ${spec.joined} ${unit}.` },
     { label: `${PROSPECTS}:`, value: `≥ ${spec.prospect} ${unit}.` },
   ];
 }

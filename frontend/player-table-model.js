@@ -51,7 +51,7 @@ export function buildPlayerTableModel(
 ) {
   const columns = [
     ...identityColumns.map((column) => ({ ...column, identity: true })),
-    // Career only: whether the player is a Joined NFL or a Prospect.
+    // Career only: whether the player is an NFL Alumni or a Prospect.
     ...(includeStatus ? [{ key: "Status", kind: "status" }] : []),
     { key: "Games", kind: "games" },
     { key: thresholdField, label: snapsLabel(thresholdField), kind: "snaps" },

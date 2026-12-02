@@ -30,7 +30,7 @@ import {
   thresholdPhrase,
   litStatuses,
 } from "./data.js";
-import { meetsThreshold, JOINED_NFL, PROSPECTS } from "./pinned-impact.js";
+import { meetsThreshold, NFL_ALUMNI, PROSPECTS } from "./pinned-impact.js";
 import { DIM_OPACITY, LABEL_ALPHA } from "./config.js";
 import { viewFloatingCard } from "./scout-card.js";
 import { collectMetricNotes } from "./metric-notes.js";
@@ -238,7 +238,7 @@ export function applyLabelEmphasis(chartDiv, spotlightNames) {
 }
 
 // A count line. On a Season page it is a plain "N players with at least X <field>." On the
-// Career page it is two lines — Prospects first, then Joined NFL — because the two
+// Career page it is two lines — Prospects first, then NFL Alumni — because the two
 // share one pool but each clears its own bar, so each status gets its own count and bar.
 // Teams/Players only dim (see the isDimmed comment in render()), so the on-screen point count
 // never changes with them and the subtitle doesn't mention the highlight at all.
@@ -249,7 +249,7 @@ export function highlightSubtitle(cat, records, threshold) {
     const countFor = (status) => records.filter((r) => r.status === status).length;
 
     const prospectLine = `${countFor(PROSPECTS)} ${PROSPECTS} with at least ${thresholdPhrase(threshold.prospect)} ${fieldLabel}.`;
-    const joinedLine = `${countFor(JOINED_NFL)} ${JOINED_NFL} with at least ${thresholdPhrase(threshold.joined)} ${fieldLabel}.`;
+    const joinedLine = `${countFor(NFL_ALUMNI)} ${NFL_ALUMNI} with at least ${thresholdPhrase(threshold.joined)} ${fieldLabel}.`;
 
     return `${prospectLine}<br>${joinedLine}`;
   }

@@ -18,7 +18,7 @@ from database.db_models import (
 )
 from main import SessionLocal
 
-JOINED = CareerStatus.JOINED_NFL.value
+JOINED = CareerStatus.NFL_ALUMNI.value
 OPPORTUNITIES = NCAAF_CAREER_DEFAULT_THRESHOLDS["pass_rush"][JOINED] + 100
 
 UCLA_ID = 324
