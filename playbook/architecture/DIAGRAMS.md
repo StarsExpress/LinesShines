@@ -138,11 +138,11 @@ Detail: `CLAUDE-HOOKS.md`. The gate is for local Claude Code sessions; GitHub Ac
 ```mermaid
 flowchart TD
     stop["Claude tries to stop"]
-    marker{"Session marker exists?<br/>a write under the repo was seen"}
-    run["Run in parallel:<br/>black -S --check, lint:js,<br/>format:js:check, test:js, pytest not browser,<br/>and, if a browser-relevant file was written,<br/>the browser tests in Novita sandboxes"]
+    marker{"Session marker exists, or the repo<br/>differs from the session baseline?"}
+    run["Run in parallel:<br/>black -S --check, lint:js,<br/>format:js:check, test:js, pytest not browser,<br/>and, if a browser-relevant file was written<br/>or changed, the browser tests in Novita sandboxes"]
     ok{"Every check passed?<br/>(sandbox unavailable = warning, not failure)"}
     again{"stop_hook_active already set<br/>this turn?"}
-    done["Delete the marker and let Claude stop"]
+    done["Delete the marker, move the baseline<br/>and let Claude stop"]
     block["Block: report each failed step<br/>and the output tail"]
     warn["Only warn, and let Claude stop<br/>so a check that cannot pass cannot loop"]
     skip["Run nothing and let Claude stop"]

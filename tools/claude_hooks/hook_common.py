@@ -8,11 +8,13 @@ an action concerns LinesShines at all; an action that does not is passed untouch
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 # tools/claude_hooks/hook_common.py -> the repo root is two folders up.
@@ -21,7 +23,34 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # Tests point this at a temporary folder; otherwise the markers live in the system temp folder.
 STATE_DIR_ENV_VAR = "LINES_SHINES_HOOK_STATE_DIR"
 
+# Tests point this at a temporary folder; otherwise the baseline covers the repo itself.
+SCAN_ROOT_ENV_VAR = "LINES_SHINES_HOOK_SCAN_ROOT"
+
 FILE_TOOL_NAMES = {"Write", "Edit", "MultiEdit"}
+
+# The baseline leaves out what no check reads or what the checks themselves write: caches, third-party code,
+# local-only folders (`data/` holds PFF files, `sandbox/` is git-ignored), secrets, databases and logs.
+BASELINE_SKIPPED_DIRECTORY_NAMES = {
+    ".git",
+    "node_modules",
+    "__pycache__",
+    "__MACOSX",
+    ".venv",
+    "venv",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".mypy_cache",
+    ".idea",
+    ".vscode",
+    ".claude",
+}
+BASELINE_SKIPPED_TOP_LEVEL_NAMES = {"data", "sandbox"}
+BASELINE_SKIPPED_FILE_SUFFIXES = {".pyc", ".db", ".sqlite", ".sqlite3", ".log"}
+BASELINE_MAX_FILE_BYTES = 5_000_000
+
+# A file modified this close to a scan is read again at the next one: a coarse file clock can hide a later
+# edit of the same size behind an unchanged modification time (the "racy" case that git guards against too).
+BASELINE_RACY_WINDOW_NS = 2_000_000_000
 
 
 def read_event() -> dict:
@@ -91,6 +120,158 @@ def marker_path(session_id: str) -> Path:
     safe_session_id = re.sub(r"[^A-Za-z0-9_-]", "_", session_id or "unknown")
 
     return state_dir / f"{safe_session_id}.changed"
+
+
+def baseline_path(session_id: str) -> Path:
+    """The file that holds the repo as it was when the session started; the Stop gate compares against it."""
+    return marker_path(session_id).with_suffix(".baseline.json")
+
+
+def scan_root() -> Path:
+    """The folder the baseline covers: the repo root, or the folder a test names."""
+    return Path(os.environ.get(SCAN_ROOT_ENV_VAR) or REPO_ROOT)
+
+
+def file_digest(file_path: Path) -> str:
+    """The SHA-256 of a file's content, read in chunks."""
+    digest = hashlib.sha256()
+
+    with file_path.open("rb") as file_handle:
+        for chunk in iter(lambda: file_handle.read(65536), b""):
+            digest.update(chunk)
+
+    return digest.hexdigest()
+
+
+def is_baseline_file(file_name: str) -> bool:
+    """False for the files the baseline leaves out: secrets (`.env*`), Finder files, databases, logs and bytecode."""
+    if file_name.startswith(".env") or file_name == ".DS_Store":
+        return False
+
+    return Path(file_name).suffix not in BASELINE_SKIPPED_FILE_SUFFIXES
+
+
+def scan_one_file(
+    file_path: Path, root: Path, known_entries: dict[str, dict], scan_started_ns: int
+) -> tuple[str, dict] | None:
+    """The relative path and the entry (size, modification time, SHA-256) of one file, or None when it is skipped.
+
+    A file whose size and modification time match the known entry keeps its known digest, so only
+    changed files are read; an entry marked racy is never trusted that way.
+    """
+    try:
+        stat_result = file_path.stat()
+
+        if stat_result.st_size > BASELINE_MAX_FILE_BYTES:
+            return None
+
+        relative_path = file_path.relative_to(root).as_posix()
+        known_entry = known_entries.get(relative_path) or {}
+        is_unchanged = (
+            not known_entry.get("racy")
+            and known_entry.get("size") == stat_result.st_size
+            and known_entry.get("mtime_ns") == stat_result.st_mtime_ns
+        )
+        digest = known_entry["sha256"] if is_unchanged else file_digest(file_path)
+
+    except OSError:
+        return None
+
+    return relative_path, {
+        "size": stat_result.st_size,
+        "mtime_ns": stat_result.st_mtime_ns,
+        "sha256": digest,
+        "racy": stat_result.st_mtime_ns > scan_started_ns - BASELINE_RACY_WINDOW_NS,
+    }
+
+
+def scan_files(
+    root: Path, known_entries: dict[str, dict] | None = None
+) -> dict[str, dict]:
+    """Every file that counts under the root, keyed by its repo-relative path."""
+    known_entries = known_entries or {}
+    entries: dict[str, dict] = {}
+    scan_started_ns = time.time_ns()
+
+    for directory_path, directory_names, file_names in os.walk(root):
+        # Pruning the list in place is how os.walk is told not to enter a folder.
+        skipped_names = set(BASELINE_SKIPPED_DIRECTORY_NAMES)
+
+        if Path(directory_path) == root:
+            skipped_names |= BASELINE_SKIPPED_TOP_LEVEL_NAMES
+
+        directory_names[:] = [
+            name for name in directory_names if name not in skipped_names
+        ]
+
+        for file_name in file_names:
+            if not is_baseline_file(file_name):
+                continue
+
+            scanned = scan_one_file(
+                Path(directory_path) / file_name, root, known_entries, scan_started_ns
+            )
+
+            if scanned:
+                entries[scanned[0]] = scanned[1]
+
+    return entries
+
+
+def read_baseline(session_id: str) -> dict[str, dict] | None:
+    """The baseline of this session, or None when none was taken or it cannot be read."""
+    try:
+        baseline = json.loads(baseline_path(session_id).read_text(encoding="utf-8"))
+
+    except (OSError, json.JSONDecodeError):
+        return None
+
+    return baseline if isinstance(baseline, dict) else None
+
+
+def write_baseline(
+    session_id: str, known_entries: dict[str, dict] | None = None
+) -> None:
+    """Take the baseline now: scan the repo and store the result, replacing any earlier one."""
+    root = scan_root()
+    path = baseline_path(session_id)
+    temporary_path = path.with_name(path.name + ".tmp")
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path.write_text(
+        json.dumps(scan_files(root, known_entries)), encoding="utf-8"
+    )
+    temporary_path.replace(path)
+
+
+def refresh_baseline(session_id: str) -> None:
+    """Move the baseline to the repo as it is now; a session without a baseline stays without one."""
+    baseline = read_baseline(session_id)
+
+    if baseline is not None:
+        write_baseline(session_id, baseline)
+
+
+def changed_since_baseline(session_id: str) -> list[str]:
+    """The repo-relative paths added, changed or removed since the baseline, sorted.
+
+    The list is empty when there is no baseline. A file that was only touched (same content) is not listed.
+    """
+    baseline = read_baseline(session_id)
+    root = scan_root()
+
+    if baseline is None or not root.is_dir():
+        return []
+
+    current_entries = scan_files(root, baseline)
+    all_paths = sorted(set(baseline) | set(current_entries))
+
+    return [
+        path
+        for path in all_paths
+        if (baseline.get(path) or {}).get("sha256")
+        != (current_entries.get(path) or {}).get("sha256")
+    ]
 
 
 def record_written_path(marker: Path, file_path: Path) -> None:
