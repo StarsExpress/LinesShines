@@ -271,18 +271,23 @@ def main() -> None:
         if not result["passed"] and not result["unavailable"]
     ]
 
+    if not failed_results and unavailable_results:
+        # A check that could not run verified nothing, so the marker and the baseline stay and the change is
+        # looked at again at the next Stop; the gate never moves past a change it did not fully check.
+        message = (
+            "LinesShines CI gate: every check that could run passed, but not all could run, "
+            "so the change stays unchecked and the gate tries again at the next Stop.\n"
+            + describe_warnings(unavailable_results)
+        )
+        print(json.dumps({"systemMessage": message}))
+
+        return
+
     if not failed_results:
         marker.unlink(missing_ok=True)
 
-        # The next Stop then looks only at what changes after this green run.
+        # The next Stop then looks only at what changes after this explicit pass.
         refresh_baseline(session_id)
-
-        if unavailable_results:
-            message = (
-                "LinesShines CI gate passed, with a warning.\n"
-                + describe_warnings(unavailable_results)
-            )
-            print(json.dumps({"systemMessage": message}))
 
         return
 

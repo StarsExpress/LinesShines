@@ -560,7 +560,7 @@ def test_stop_gate_only_warns_when_the_sandbox_check_could_not_run(state_dir: Pa
     assert "decision" not in output
     assert "[sandbox step] could not run" in output["systemMessage"]
     assert "no NOVITA_API_KEY" in output["systemMessage"]
-    assert not (state_dir / "abc.changed").exists()
+    assert (state_dir / "abc.changed").exists()
 
 
 def test_stop_gate_blocks_on_a_failing_sandbox_test(state_dir: Path):
@@ -831,6 +831,83 @@ def test_stop_gate_moves_the_baseline_after_a_green_run_but_not_after_a_red_one(
     )
 
     assert green_result.stdout == ""
+    assert later_result.stdout == ""
+
+
+def test_stop_gate_keeps_the_baseline_after_its_last_warn_only_stop_of_a_turn(
+    tmp_path: Path, state_dir: Path
+):
+    scan_root = make_scan_root(tmp_path)
+    failing_check = [
+        {"name": "bad step", "command": [sys.executable, "-c", "raise SystemExit(1)"]}
+    ]
+    take_baseline(state_dir, scan_root)
+    (scan_root / "frontend" / "render.js").write_text("two\n")
+
+    result = run_hook(
+        "stop_gate.py",
+        {"session_id": "abc", "stop_hook_active": True},
+        state_dir,
+        failing_check,
+        scan_root=scan_root,
+    )
+    output = json.loads(result.stdout)
+    next_turn = run_hook(
+        "stop_gate.py",
+        {"session_id": "abc"},
+        state_dir,
+        failing_check,
+        scan_root=scan_root,
+    )
+
+    # The first run lets Claude stop (no loop); the next turn's Stop looks at the same change again.
+    assert "decision" not in output
+    assert "bad step" in output["systemMessage"]
+    assert json.loads(next_turn.stdout)["decision"] == "block"
+
+
+def test_stop_gate_keeps_the_baseline_until_every_check_has_explicitly_passed(
+    tmp_path: Path, state_dir: Path
+):
+    scan_root = make_scan_root(tmp_path)
+    unavailable_checks = [
+        sandbox_like_check(3, "RESULT: UNAVAILABLE: no NOVITA_API_KEY")
+    ]
+    passing_checks = [{"name": "good step", "command": [sys.executable, "-c", "pass"]}]
+    take_baseline(state_dir, scan_root)
+    (scan_root / "frontend" / "render.js").write_text("two\n")
+
+    # A check that could not run verified nothing: the change is looked at again, and Claude is told so each time.
+    for _ in range(2):
+        result = run_hook(
+            "stop_gate.py",
+            {"session_id": "abc"},
+            state_dir,
+            unavailable_checks,
+            scan_root=scan_root,
+        )
+        output = json.loads(result.stdout)
+
+        assert "decision" not in output
+        assert "stays unchecked" in output["systemMessage"]
+        assert "could not run" in output["systemMessage"]
+
+    passed_result = run_hook(
+        "stop_gate.py",
+        {"session_id": "abc"},
+        state_dir,
+        passing_checks,
+        scan_root=scan_root,
+    )
+    later_result = run_hook(
+        "stop_gate.py",
+        {"session_id": "abc"},
+        state_dir,
+        unavailable_checks,
+        scan_root=scan_root,
+    )
+
+    assert passed_result.stdout == ""
     assert later_result.stdout == ""
 
 
