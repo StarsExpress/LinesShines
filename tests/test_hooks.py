@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -22,6 +23,7 @@ HOOKS_DIR = REPO_ROOT / "tools" / "claude_hooks"
 STATE_DIR_ENV_VAR = "LINES_SHINES_HOOK_STATE_DIR"
 CHECKS_ENV_VAR = "LINES_SHINES_HOOK_CHECKS"
 CLEAN_ROOT_ENV_VAR = "LINES_SHINES_HOOK_CLEAN_ROOT"
+SCAN_ROOT_ENV_VAR = "LINES_SHINES_HOOK_SCAN_ROOT"
 PKILL_COMMAND = 'pkill -f "uvicorn main:app *"'
 
 
@@ -31,16 +33,18 @@ def run_hook(
     state_dir: Path,
     checks: list[dict] | None = None,
     clean_root: Path | None = None,
+    scan_root: Path | None = None,
 ):
     """Run one hook script with the event on stdin; returns the finished process.
 
-    The Stop gate's cleanup is pointed at a folder that does not exist unless a test names one,
-    so no test run deletes the cache files of the real repo.
+    The Stop gate's cleanup and the baseline scan are pointed at folders that do not exist unless a test
+    names one, so no test run deletes the cache files of the real repo or reads it.
     """
     environment = {
         "PATH": "/usr/bin:/bin",
         STATE_DIR_ENV_VAR: str(state_dir),
         CLEAN_ROOT_ENV_VAR: str(clean_root or state_dir.parent / "nothing_to_clean"),
+        SCAN_ROOT_ENV_VAR: str(scan_root or state_dir.parent / "nothing_to_scan"),
     }
 
     if checks is not None:
@@ -435,6 +439,97 @@ def test_stop_gate_adds_the_sandbox_check_last_and_only_when_asked(
     assert with_sandbox[:5] == without_sandbox
     assert with_sandbox[5]["command"][1:] == ["-m", "tools.sandbox_tests"]
     assert with_sandbox[5]["unavailable_exit_code"] == 3
+    assert with_sandbox[5]["install_when_missing"]["command"][1:] == [
+        "-m",
+        "pip",
+        "install",
+        "-r",
+        "requirements-sandbox.txt",
+    ]
+
+
+def test_stop_gate_looks_for_the_report_the_sandbox_runner_really_prints(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    stop_gate = load_stop_gate_module(monkeypatch)
+    runner_source = (REPO_ROOT / "tools" / "sandbox_tests.py").read_text()
+
+    assert stop_gate.SANDBOX_MISSING_PACKAGE_REPORT in runner_source
+    assert (REPO_ROOT / stop_gate.SANDBOX_REQUIREMENTS_FILE).is_file()
+
+
+def installable_check(installed_flag: Path, install_exit_code: int, rerun_code: int):
+    """A sandbox stand-in that reports a missing package until its fake install has created the flag file."""
+    check_script = (
+        "from pathlib import Path\n"
+        f"if Path({str(installed_flag)!r}).exists():\n"
+        f"    print('second run'); raise SystemExit({rerun_code})\n"
+        "print('RESULT: UNAVAILABLE: package missing'); raise SystemExit(3)\n"
+    )
+    install_script = (
+        "from pathlib import Path\n"
+        f"if {install_exit_code} == 0:\n"
+        f"    Path({str(installed_flag)!r}).touch()\n"
+        f"print('install output'); raise SystemExit({install_exit_code})\n"
+    )
+
+    return {
+        "name": "sandbox step",
+        "command": [sys.executable, "-c", check_script],
+        "unavailable_exit_code": 3,
+        "install_when_missing": {
+            "report": "package missing",
+            "command": [sys.executable, "-c", install_script],
+        },
+    }
+
+
+@pytest.mark.parametrize("rerun_code, blocks", [(0, False), (1, True)])
+def test_stop_gate_installs_the_missing_package_and_runs_the_check_again(
+    rerun_code: int, blocks: bool, tmp_path: Path, state_dir: Path
+):
+    checks = [installable_check(tmp_path / "installed", 0, rerun_code)]
+
+    result = run_hook(
+        "stop_gate.py", {"session_id": "abc"}, marked_state_dir(state_dir), checks
+    )
+
+    assert (tmp_path / "installed").exists()
+
+    if blocks:
+        assert "second run" in json.loads(result.stdout)["reason"]
+
+    else:
+        assert result.stdout == ""
+
+
+def test_stop_gate_only_warns_when_the_automatic_install_fails(
+    tmp_path: Path, state_dir: Path
+):
+    checks = [installable_check(tmp_path / "installed", 1, 0)]
+
+    result = run_hook(
+        "stop_gate.py", {"session_id": "abc"}, marked_state_dir(state_dir), checks
+    )
+    output = json.loads(result.stdout)
+
+    assert "decision" not in output
+    assert "The automatic install failed" in output["systemMessage"]
+    assert "install output" in output["systemMessage"]
+
+
+def test_stop_gate_installs_nothing_when_the_check_could_not_run_for_another_reason(
+    tmp_path: Path, state_dir: Path
+):
+    check = installable_check(tmp_path / "installed", 0, 0)
+    check["install_when_missing"]["report"] = "some other report"
+
+    result = run_hook(
+        "stop_gate.py", {"session_id": "abc"}, marked_state_dir(state_dir), [check]
+    )
+
+    assert "could not run" in json.loads(result.stdout)["systemMessage"]
+    assert not (tmp_path / "installed").exists()
 
 
 def sandbox_like_check(exit_code: int, text: str) -> dict:
@@ -465,7 +560,7 @@ def test_stop_gate_only_warns_when_the_sandbox_check_could_not_run(state_dir: Pa
     assert "decision" not in output
     assert "[sandbox step] could not run" in output["systemMessage"]
     assert "no NOVITA_API_KEY" in output["systemMessage"]
-    assert not (state_dir / "abc.changed").exists()
+    assert (state_dir / "abc.changed").exists()
 
 
 def test_stop_gate_blocks_on_a_failing_sandbox_test(state_dir: Path):
@@ -529,6 +624,291 @@ def test_the_marker_lists_what_was_written_and_a_bare_marker_lists_nothing(
     marker.write_text("")
 
     assert hook_common.read_written_paths(marker) == []
+
+
+def make_scan_root(tmp_path: Path) -> Path:
+    """A small stand-in for the repo, with the kinds of file the baseline keeps and the kinds it leaves out."""
+    root = tmp_path / "scan_root"
+
+    for folder in ("frontend", "playbook", "node_modules/pkg", "data"):
+        (root / folder).mkdir(parents=True)
+
+    (root / "frontend" / "render.js").write_text("one\n")
+    (root / "playbook" / "NOTES.md").write_text("notes\n")
+    (root / "main.py").write_text("print(1)\n")
+    (root / "node_modules" / "pkg" / "index.js").write_text("third party\n")
+    (root / "data" / "raw.txt").write_text("local only\n")
+    (root / ".env").write_text("SECRET=1\n")
+
+    return root
+
+
+def take_baseline(state_dir: Path, scan_root: Path) -> None:
+    """Run the SessionStart snapshot hook the way a session in the repo would."""
+    result = run_hook(
+        "session_snapshot.py",
+        {"session_id": "abc", "cwd": str(REPO_ROOT)},
+        state_dir,
+        scan_root=scan_root,
+    )
+
+    assert result.returncode == 0
+    assert result.stdout == ""
+
+
+def load_hook_common(monkeypatch: pytest.MonkeyPatch, state_dir: Path, scan_root: Path):
+    """`hook_common`, with its state folder and scan root pointed at temporary folders."""
+    monkeypatch.syspath_prepend(str(HOOKS_DIR))
+    monkeypatch.setenv(STATE_DIR_ENV_VAR, str(state_dir))
+    monkeypatch.setenv(SCAN_ROOT_ENV_VAR, str(scan_root))
+
+    return importlib.import_module("hook_common")
+
+
+def test_session_snapshot_stores_a_baseline_only_for_a_session_in_the_repo(
+    tmp_path: Path, state_dir: Path
+):
+    scan_root = make_scan_root(tmp_path)
+
+    run_hook(
+        "session_snapshot.py",
+        {"session_id": "abc", "cwd": str(tmp_path)},
+        state_dir,
+        scan_root=scan_root,
+    )
+
+    assert not (state_dir / "abc.baseline.json").exists()
+
+    take_baseline(state_dir, scan_root)
+    baseline = json.loads((state_dir / "abc.baseline.json").read_text())
+
+    # No dependencies, local-only folders or secrets are listed.
+    assert set(baseline) == {"frontend/render.js", "playbook/NOTES.md", "main.py"}
+
+
+def test_the_baseline_comparison_lists_what_a_shell_command_changed(
+    tmp_path: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch
+):
+    scan_root = make_scan_root(tmp_path)
+    hook_common = load_hook_common(monkeypatch, state_dir, scan_root)
+
+    assert hook_common.changed_since_baseline("abc") == []
+
+    hook_common.write_baseline("abc")
+
+    assert hook_common.changed_since_baseline("abc") == []
+
+    (scan_root / "frontend" / "render.js").write_text("two\n")
+    (scan_root / "main.py").unlink()
+    (scan_root / "playbook" / "NEW.md").write_text("new\n")
+    (scan_root / "node_modules" / "pkg" / "index.js").write_text("changed\n")
+    (scan_root / "data" / "raw.txt").write_text("changed\n")
+    (scan_root / ".env").write_text("SECRET=2\n")
+
+    assert hook_common.changed_since_baseline("abc") == [
+        "frontend/render.js",
+        "main.py",
+        "playbook/NEW.md",
+    ]
+
+
+def test_the_baseline_comparison_ignores_a_file_that_was_only_touched(
+    tmp_path: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch
+):
+    scan_root = make_scan_root(tmp_path)
+    hook_common = load_hook_common(monkeypatch, state_dir, scan_root)
+    hook_common.write_baseline("abc")
+    render_path = scan_root / "frontend" / "render.js"
+    later_time_ns = render_path.stat().st_mtime_ns + 5_000_000_000
+
+    os.utime(render_path, ns=(later_time_ns, later_time_ns))
+
+    assert hook_common.changed_since_baseline("abc") == []
+
+
+def test_stop_gate_runs_for_a_file_changed_only_through_bash(
+    tmp_path: Path, state_dir: Path
+):
+    scan_root = make_scan_root(tmp_path)
+    failing_check = [
+        {"name": "bad step", "command": [sys.executable, "-c", "raise SystemExit(1)"]}
+    ]
+    take_baseline(state_dir, scan_root)
+
+    # What `sed -i` would do: no marker is written.
+    (scan_root / "frontend" / "render.js").write_text("two\n")
+    result = run_hook(
+        "stop_gate.py",
+        {"session_id": "abc"},
+        state_dir,
+        failing_check,
+        scan_root=scan_root,
+    )
+    reason = json.loads(result.stdout)["reason"]
+
+    assert not (state_dir / "abc.changed").exists()
+    assert "[bad step]" in reason
+    assert "ran in Novita sandboxes" in reason
+
+
+def test_stop_gate_skips_the_browser_tests_when_bash_changed_only_a_document(
+    tmp_path: Path, state_dir: Path
+):
+    scan_root = make_scan_root(tmp_path)
+    failing_check = [
+        {"name": "bad step", "command": [sys.executable, "-c", "raise SystemExit(1)"]}
+    ]
+    take_baseline(state_dir, scan_root)
+
+    (scan_root / "playbook" / "NOTES.md").write_text("more notes\n")
+    result = run_hook(
+        "stop_gate.py",
+        {"session_id": "abc"},
+        state_dir,
+        failing_check,
+        scan_root=scan_root,
+    )
+
+    assert "did not run the browser tests" in json.loads(result.stdout)["reason"]
+
+
+def test_stop_gate_stays_silent_when_the_repo_still_matches_its_baseline(
+    tmp_path: Path, state_dir: Path
+):
+    scan_root = make_scan_root(tmp_path)
+    failing_check = [
+        {"name": "bad step", "command": [sys.executable, "-c", "raise SystemExit(1)"]}
+    ]
+    take_baseline(state_dir, scan_root)
+
+    result = run_hook(
+        "stop_gate.py",
+        {"session_id": "abc"},
+        state_dir,
+        failing_check,
+        scan_root=scan_root,
+    )
+
+    assert result.returncode == 0
+    assert result.stdout == ""
+
+
+def test_stop_gate_moves_the_baseline_after_a_green_run_but_not_after_a_red_one(
+    tmp_path: Path, state_dir: Path
+):
+    scan_root = make_scan_root(tmp_path)
+    passing_check = [{"name": "good step", "command": [sys.executable, "-c", "pass"]}]
+    failing_check = [
+        {"name": "bad step", "command": [sys.executable, "-c", "raise SystemExit(1)"]}
+    ]
+    take_baseline(state_dir, scan_root)
+    (scan_root / "frontend" / "render.js").write_text("two\n")
+
+    for _ in range(2):
+        red_result = run_hook(
+            "stop_gate.py",
+            {"session_id": "abc"},
+            state_dir,
+            failing_check,
+            scan_root=scan_root,
+        )
+
+        assert json.loads(red_result.stdout)["decision"] == "block"
+
+    green_result = run_hook(
+        "stop_gate.py",
+        {"session_id": "abc"},
+        state_dir,
+        passing_check,
+        scan_root=scan_root,
+    )
+    later_result = run_hook(
+        "stop_gate.py",
+        {"session_id": "abc"},
+        state_dir,
+        failing_check,
+        scan_root=scan_root,
+    )
+
+    assert green_result.stdout == ""
+    assert later_result.stdout == ""
+
+
+def test_stop_gate_keeps_the_baseline_after_its_last_warn_only_stop_of_a_turn(
+    tmp_path: Path, state_dir: Path
+):
+    scan_root = make_scan_root(tmp_path)
+    failing_check = [
+        {"name": "bad step", "command": [sys.executable, "-c", "raise SystemExit(1)"]}
+    ]
+    take_baseline(state_dir, scan_root)
+    (scan_root / "frontend" / "render.js").write_text("two\n")
+
+    result = run_hook(
+        "stop_gate.py",
+        {"session_id": "abc", "stop_hook_active": True},
+        state_dir,
+        failing_check,
+        scan_root=scan_root,
+    )
+    output = json.loads(result.stdout)
+    next_turn = run_hook(
+        "stop_gate.py",
+        {"session_id": "abc"},
+        state_dir,
+        failing_check,
+        scan_root=scan_root,
+    )
+
+    # The first run lets Claude stop (no loop); the next turn's Stop looks at the same change again.
+    assert "decision" not in output
+    assert "bad step" in output["systemMessage"]
+    assert json.loads(next_turn.stdout)["decision"] == "block"
+
+
+def test_stop_gate_keeps_the_baseline_until_every_check_has_explicitly_passed(
+    tmp_path: Path, state_dir: Path
+):
+    scan_root = make_scan_root(tmp_path)
+    unavailable_checks = [
+        sandbox_like_check(3, "RESULT: UNAVAILABLE: no NOVITA_API_KEY")
+    ]
+    passing_checks = [{"name": "good step", "command": [sys.executable, "-c", "pass"]}]
+    take_baseline(state_dir, scan_root)
+    (scan_root / "frontend" / "render.js").write_text("two\n")
+
+    # A check that could not run verified nothing: the change is looked at again, and Claude is told so each time.
+    for _ in range(2):
+        result = run_hook(
+            "stop_gate.py",
+            {"session_id": "abc"},
+            state_dir,
+            unavailable_checks,
+            scan_root=scan_root,
+        )
+        output = json.loads(result.stdout)
+
+        assert "decision" not in output
+        assert "stays unchecked" in output["systemMessage"]
+        assert "could not run" in output["systemMessage"]
+
+    passed_result = run_hook(
+        "stop_gate.py",
+        {"session_id": "abc"},
+        state_dir,
+        passing_checks,
+        scan_root=scan_root,
+    )
+    later_result = run_hook(
+        "stop_gate.py",
+        {"session_id": "abc"},
+        state_dir,
+        unavailable_checks,
+        scan_root=scan_root,
+    )
+
+    assert passed_result.stdout == ""
+    assert later_result.stdout == ""
 
 
 def load_cache_files_module():
@@ -611,14 +991,36 @@ def test_stop_gate_cleans_the_cache_files_whether_the_checks_pass_or_fail(
     assert (tmp_path / "repo" / "main.py").exists()
 
 
-def test_stop_gate_leaves_the_cache_files_when_the_repo_did_not_change(
+@pytest.mark.parametrize(
+    "working_directory", [REPO_ROOT, REPO_ROOT / "tests", REPO_ROOT.parent]
+)
+def test_stop_gate_cleans_the_cache_files_when_there_is_nothing_to_check(
+    working_directory: Path, tmp_path: Path, state_dir: Path
+):
+    make_messy_tree(tmp_path / "repo")
+
+    result = run_hook(
+        "stop_gate.py",
+        {"session_id": "abc", "cwd": str(working_directory)},
+        state_dir,
+        [],
+        clean_root=tmp_path / "repo",
+    )
+
+    assert result.returncode == 0
+    assert result.stdout == ""
+    assert not list((tmp_path / "repo").rglob("__pycache__"))
+    assert not (tmp_path / "repo" / ".DS_Store").exists()
+
+
+def test_stop_gate_leaves_the_cache_files_when_an_unchanged_session_works_elsewhere(
     tmp_path: Path, state_dir: Path
 ):
     make_messy_tree(tmp_path / "repo")
 
     run_hook(
         "stop_gate.py",
-        {"session_id": "abc"},
+        {"session_id": "abc", "cwd": str(tmp_path)},
         state_dir,
         [],
         clean_root=tmp_path / "repo",
@@ -689,6 +1091,18 @@ def test_installer_registers_every_hook_with_absolute_paths():
     }
     assert "matcher" not in settings["hooks"]["Stop"][0]
     assert settings["hooks"]["SessionStart"][0]["matcher"] == "compact|resume"
+
+
+def test_installer_takes_the_baseline_at_start_resume_and_clear_but_not_after_a_compaction():
+    settings = install_claude_hooks.install_hooks({}, "/venv/bin/python")
+    snapshot_matchers = [
+        group["matcher"]
+        for group in settings["hooks"]["SessionStart"]
+        if "session_snapshot.py" in group["hooks"][0]["command"]
+    ]
+
+    assert len(snapshot_matchers) == 1
+    assert set(snapshot_matchers[0].split("|")) == {"startup", "resume", "clear"}
 
 
 def test_installer_is_idempotent():

@@ -26,6 +26,7 @@ DEFAULT_SETTINGS_PATH = Path.home() / ".claude" / "settings.json"
 # (event, matcher or None, script, timeout in seconds). The gate may run pytest, so it gets the longest.
 HOOK_DEFINITIONS: list[tuple[str, str | None, str, int]] = [
     ("SessionStart", "compact|resume", "session_start.py", 30),
+    ("SessionStart", "startup|resume|clear", "session_snapshot.py", 30),
     ("PreToolUse", "Bash", "pre_bash.py", 10),
     ("PreToolUse", "Write|Edit|MultiEdit", "pre_write.py", 10),
     ("PostToolUse", "Write|Edit|MultiEdit", "post_write.py", 180),

@@ -1,4 +1,4 @@
-fastapi>=0.115,<1.0
+fastapi>=0.115,<0.142  # 0.142+ breaks on opentelemetry-api 1.46 (get_logger TypeError); see playbook/DECISIONS.md
 uvicorn[standard]>=0.30,<1.0
 sqlalchemy>=2.0,<3.0
 pydantic>=2.0,<3.0
