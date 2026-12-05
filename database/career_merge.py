@@ -71,6 +71,8 @@ PASS_RUSH_CAREER = CareerSpec(
         "tps_havoc",
         "batted_passes",
         "tps_batted_passes",
+        "pass_cov_snaps",
+        "tps_pass_cov_snaps",
     ),
     order_attr="pr_opp",
     complement_snaps=(

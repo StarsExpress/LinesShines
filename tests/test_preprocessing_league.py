@@ -36,12 +36,16 @@ FRONT_7_RAW = {
     "hits": [3],
     "total_pressures": [10],
     "batted_passes": [4],
+    "snap_counts_pass_play": [200],
+    "snap_counts_pass_rush": [150],
     "true_pass_set_pass_rush_opp": [60],
     "true_pass_set_pass_rush_wins": [9],
     "true_pass_set_sacks": [1],
     "true_pass_set_hits": [2],
     "true_pass_set_total_pressures": [6],
     "true_pass_set_batted_passes": [3],
+    "true_pass_set_snap_counts_pass_play": [120],
+    "true_pass_set_snap_counts_pass_rush": [80],
 }
 
 OL_RAW = {
@@ -373,6 +377,22 @@ def test_the_front_7_workbook_has_the_batted_pass_counts_and_rates(league_folder
     assert (row["Batted Passes"], row["TPS Batted Passes"]) == (4, 3)
     # 4 / 100 and 3 / 60, as percentages.
     assert (row["Batted Pass Rate"], row["TPS Batted Pass Rate"]) == (4.0, 5.0)
+
+
+def test_the_front_7_workbook_has_pass_cov_snaps(league_folders):
+    pd.DataFrame(FRONT_7_RAW).to_csv(
+        season_file_path(League.NFL, "front_7_pass_rush", 2025, "csv"), index=False
+    )
+
+    preprocess_front_7(League.NFL, 2025)
+
+    row = pd.read_excel(
+        season_file_path(League.NFL, "front_7_pass_rush", 2025, "xlsx"),
+        sheet_name="ED",
+    ).iloc[0]
+
+    # 200 - 150 and 120 - 80.
+    assert (row["Pass Cov Snaps"], row["TPS Pass Cov Snaps"]) == (50, 40)
 
 
 def _touch(league_folders, league, category, file_name):

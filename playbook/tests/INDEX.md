@@ -19,6 +19,7 @@ grep -H "Add tests here when" playbook/tests/*.md
 | Season-threshold routing in `config/thresholds.py` | `test_config.py` ([doc](TEST_CONFIG.md)) | pure Python |
 | Who is on the college Career page (NFL Alumni, Prospects) and how the members are rebuilt | `test_career_members.py` ([doc](TEST_CAREER_MEMBERS.md)) | pure Python |
 | The NFL team codes, and a franchise that moved and changed its code (OAK to LV) | `test_nfl_teams.py` ([doc](TEST_NFL_TEAMS.md)) | pure Python |
+| Dropping a league's tables whose columns changed, before the ingestion fills them (`database/table_schema.py`, `rebuild_changed_tables`) | `test_table_schema.py` ([doc](TEST_TABLE_SCHEMA.md)) | pure Python |
 | Picking the database a command writes to: the `local` flag, the `.env` `DATABASE_URL`, `database/session.py` | `test_database_target.py` ([doc](TEST_DATABASE_TARGET.md)) | pure Python |
 | The NFL TPS Proportion % baseline: how it is calculated and stored, and the college `/metadata` routes that serve it (INVARIANT 19) | `test_nfl_baseline.py` ([doc](TEST_NFL_BASELINE.md)) | pure Python and API |
 | The merged Career row (summed counts, weighted rates, Pass Cov Percent, last-season identity) and the `/api/ncaaf/career` routes | `test_career_merge.py` ([doc](TEST_CAREER_MERGE.md)) | pure Python and API |

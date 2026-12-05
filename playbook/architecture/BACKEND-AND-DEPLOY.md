@@ -97,18 +97,18 @@ frontend cache-busting; `DATABASE_URL` (Postgres, `postgres://` scheme) is rewri
 
 **Which database a command writes.** The web app and the tests read `DATABASE_URL` from the environment when `database/session.py` is imported. The database commands (ingestion, the baseline, the trade update) instead call `use_database(local)` from there, which rebinds `SessionLocal` (so they use `database_engine()`, never a name imported at the top): `local=True`, the default, is the local SQLite file whatever is exported in the shell; `local=False` (`--remote` on the command line) is the `DATABASE_URL` in the repo-root `.env`, read from the file without touching the environment. A missing file or key stops the run before anything is written, and every run prints which database it is on. Tests: `test_database_target.py`.
 
-**Adding a nullable column to `db_models.py` requires a manual `ALTER TABLE` against the live
-Railway Postgres** — `Base.metadata.create_all(engine)` (see "Tests" below) only creates tables
-that don't exist yet; it never diffs or alters columns on a table already present, so a schema
-change reaches local sqlite for free (delete `data/lines_shines.db`, `create_all` rebuilds it) but
-not production. There's no Alembic yet, so this is a one-off DDL statement run by hand against
-`DATABASE_URL` (e.g. via `psql`, or a throwaway `python -c` using this repo's own already-resolved
-`main.engine` if `psql` isn't installed locally) — not something that lives in the repo, same spirit
-as hand-editing `DYNAMIC_THRESHOLDS` each season. Precedent: `prp`/`tps_prp`
-(`nfl_pass_rush_stats`)/`pbe`/`tps_pbe` (`nfl_pass_block_stats`) were added this way when those metrics
-landed. After the `ALTER TABLE`, re-run `python -m database.db_ingestion --league <league>` against that same
-`DATABASE_URL` to backfill the new column's values into every existing row (safe — ingestion
-deletes+reinserts per `(season, position)` slice regardless of what changed).
+**Adding a column to `db_models.py`.** `Base.metadata.create_all(engine)` (see "Tests" below) only creates tables
+that don't exist yet; it never alters a table already present. So before it runs, the ingestion
+(`rebuild_changed_tables()` in `database/db_ingestion.py`, helpers in `database/table_schema.py`) compares the
+columns of every table the league writes (`LEAGUE_TABLES`: the team table, the stat tables, and the Career members
+or the baseline table) with their models, drops the ones that differ and lets `create_all` rebuild them; a table
+that matches is never dropped. The check compares column names only (a changed type is not seen). A drop empties
+every season, so it only happens when the run covers all of the league's seasons (no `--seasons`) and after every
+workbook has passed its required-column check; a changed team table takes the stat tables with it, since they
+point at it. Then ingest as usual (NFL first, since the college run rebuilds the Career members); `--remote` does
+the same on Railway, with no `ALTER TABLE` by hand. Earlier columns (`prp`/`tps_prp`, the Volume counts, the
+penalties) were added by a hand-run `ALTER TABLE` or `drop`. Tests:
+`test_table_schema.py`.
 
 **Tests** (`tests/`) use an ephemeral sqlite DB per session (`conftest.py`), a `seeded_db` fixture
 with a couple of hand-built rows for API-level assertions, and FastAPI's `TestClient`. Real schema
