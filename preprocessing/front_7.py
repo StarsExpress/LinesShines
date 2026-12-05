@@ -77,6 +77,23 @@ def preprocess_front_7(league: League, season: int) -> None:
             positional_df["TPS Batted Passes"], positional_df["TPS PR Opp"]
         )
 
+        # Pass Cov Snaps = Pass Play Snaps - PR Snaps; dropped when the raw export lacks the columns.
+        if (
+            "Snap Counts Pass Play" in positional_df.columns
+            and "PR Snaps" in positional_df.columns
+        ):
+            positional_df["Pass Cov Snaps"] = (
+                positional_df["Snap Counts Pass Play"] - positional_df["PR Snaps"]
+            )
+        if (
+            "TPS Snap Counts Pass Play" in positional_df.columns
+            and "TPS PR Snaps" in positional_df.columns
+        ):
+            positional_df["TPS Pass Cov Snaps"] = (
+                positional_df["TPS Snap Counts Pass Play"]
+                - positional_df["TPS PR Snaps"]
+            )
+
         positional_sheets.update({position: positional_df})
 
     write_position_sheets(league, CATEGORY, season, positional_sheets)

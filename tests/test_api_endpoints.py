@@ -347,13 +347,15 @@ def test_the_volume_of_each_rate_is_its_count_and_composites_have_none(
     assert rush["TPS Havoc Rate"]["volume"] == "TPS Havoc"
     assert rush["Batted Pass Rate"]["volume"] == "Batted Passes"
     assert rush["TPS Batted Pass Rate"]["volume"] == "TPS Batted Passes"
+    assert rush["Pass Cov Percent"]["volume"] == "Pass Cov Snaps"
+    assert rush["TPS Pass Cov Percent"]["volume"] == "TPS Pass Cov Snaps"
     assert block["Allowed Pressure %"]["volume"] == "Pressures"
     assert block["TPS Allowed Havoc %"]["volume"] == "TPS Havoc"
     assert block["TPS Proportion %"]["volume"] == "TPS Non Spike PB Snaps"
     assert block["Penalty Rate"]["volume"] == "Penalties"
 
-    # PRP and PBE are weighted composites, and Pass Cov Percent is no count of anything.
-    composites = ("PRP", "TPS PRP", "Pass Cov Percent", "TPS Pass Cov Percent")
+    # PRP and PBE are weighted composites.
+    composites = ("PRP", "TPS PRP")
 
     assert not any("volume" in rush[k] for k in composites)
     assert not any("volume" in block[k] for k in ("PBE", "TPS PBE"))

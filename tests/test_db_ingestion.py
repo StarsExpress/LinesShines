@@ -44,6 +44,8 @@ def _write_front_7_xlsx(
             "TPS Havoc": [12],
             "Batted Passes": [6],
             "TPS Batted Passes": [2],
+            "Pass Cov Snaps": [24],
+            "TPS Pass Cov Snaps": [9],
             "Pass Rush Percent": [92.0],
             "TPS Pass Rush Percent": [95.0],
             "Win Rate": [15.0],

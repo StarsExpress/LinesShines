@@ -53,14 +53,18 @@ from database.columns import (
 )
 from database.db_models import (
     Base,
+    NCAAFPassBlockCareerMember,
     NCAAFPassBlockStat,
+    NCAAFPassRushCareerMember,
     NCAAFPassRushStat,
     NCAAFTeam,
     NFLPassBlockStat,
     NFLPassRushStat,
     NFLTeam,
+    NFLTpsProportionMedian,
 )
 from database.session import SessionLocal, database_engine, use_database
+from database.table_schema import drop_tables, mismatched_tables
 from teams.ncaaf import SCHOOL_NAMES
 from teams.nfl import TEAMS
 
@@ -69,6 +73,24 @@ OL_POSITIONS = ("T", "G", "C")
 
 # The data root holds one folder per league (the League value): data/nfl/, data/ncaaf/.
 SEASON_CATEGORY_DIRS = ("front_7_pass_rush", "ol_pass_block")
+
+# Every table a league's ingestion writes, the team table first. A table here whose columns no longer
+# match its model is dropped before the load (see `rebuild_changed_tables`).
+LEAGUE_TABLES: dict[League, tuple[type, ...]] = {
+    League.NFL: (
+        NFLTeam,
+        NFLPassRushStat,
+        NFLPassBlockStat,
+        NFLTpsProportionMedian,
+    ),
+    League.NCAAF: (
+        NCAAFTeam,
+        NCAAFPassRushStat,
+        NCAAFPassBlockStat,
+        NCAAFPassRushCareerMember,
+        NCAAFPassBlockCareerMember,
+    ),
+}
 
 
 def _find_project_root() -> Path:
@@ -280,6 +302,65 @@ LEAGUE_TEAM_UPSERTS: dict[League, Callable[[Session], None]] = {
 }
 
 
+def _required_headers(category: _Category) -> tuple[str, ...]:
+    """The Excel headers a sheet of this category must have."""
+    return required_excel_headers(category.data_columns + category.hidden_columns) + (
+        category.team_header,
+        *(header for _, header in category.extra_columns),
+    )
+
+
+def _check_workbook_headers(data_dir: Path, league: League, seasons: list[int]) -> None:
+    """Raise `ValueError` for the first sheet that lacks a required column, reading headers only."""
+    for category in LEAGUE_CATEGORIES[league]:
+        required = _required_headers(category)
+
+        for season in seasons:
+            path = data_dir / league.value / category.folder / f"{season}.xlsx"
+            if not path.exists():
+                continue
+
+            for position, header_df in pd.read_excel(
+                path, sheet_name=None, nrows=0
+            ).items():
+                if position in category.positions:
+                    _require_columns(header_df, required, path, position)
+
+
+def rebuild_changed_tables(
+    league: League, data_dir: Path, requested_seasons: list[int] | None
+) -> None:
+    """Drop the league's tables whose columns differ from their models, so the load recreates them.
+
+    A table that matches is left alone. A dropped table loses every season, so this refuses to
+    drop when the run covers only some of the league's seasons, and it checks every workbook's
+    columns first, so a bad file never costs a table.
+    """
+    engine = database_engine()
+    models = LEAGUE_TABLES[league]
+    changed = mismatched_tables(engine, [model.__table__ for model in models])
+    if not changed:
+        return
+
+    # The stat tables point at the team table, so they go with it.
+    if models[0].__table__ in changed:
+        changed = [model.__table__ for model in models]
+
+    names = ", ".join(table.name for table in changed)
+    every_season = _discover_seasons(data_dir, league)
+    left_out = sorted(set(every_season) - set(requested_seasons or every_season))
+    if left_out:
+        raise SystemExit(
+            f"{names} no longer match the models, so they must be rebuilt, which empties every "
+            f"season. Run without --seasons (this run leaves out {left_out})."
+        )
+
+    _check_workbook_headers(data_dir, league, every_season)
+
+    print(f"Columns changed, dropping and rebuilding: {names}")
+    drop_tables(engine, changed)
+
+
 def ingest_category(
     sess: Session, data_dir: Path, seasons: list[int], category: _Category
 ) -> int:
@@ -288,12 +369,7 @@ def ingest_category(
     The body is shared by the categories of both leagues; the column reads come
     from the declaration in `database/columns.py`.
     """
-    required = required_excel_headers(
-        category.data_columns + category.hidden_columns
-    ) + (
-        category.team_header,
-        *(header for _, header in category.extra_columns),
-    )
+    required = _required_headers(category)
     total = 0
 
     for season in seasons:
@@ -371,6 +447,7 @@ def ingest_league(
     seasons = requested_seasons or _discover_seasons(data_dir, league)
     print(f"Reading {league.value} xlsx from: {data_dir}")
 
+    rebuild_changed_tables(league, data_dir, requested_seasons)
     Base.metadata.create_all(database_engine())
     with SessionLocal() as sess:
         LEAGUE_TEAM_UPSERTS[league](sess)

@@ -78,6 +78,9 @@ class PassRushMetricsMixin:
     batted_passes = Column(Integer)  # Batted Passes.
     tps_batted_passes = Column(Integer)  # TPS Batted Passes.
 
+    pass_cov_snaps = Column(Integer)  # Pass Cov Snaps = Pass Play Snaps - PR Snaps.
+    tps_pass_cov_snaps = Column(Integer)  # TPS Pass Cov Snaps.
+
     pass_cov_percent = Column(Float)  # Pass Cov Percent = 100 - Pass Rush Percent.
     tps_pass_cov_percent = Column(Float)  # TPS Pass Cov Percent.
 

@@ -83,8 +83,8 @@ PASS_RUSH_POSITIONS = {"ED": "Edge", "DI": "Defensive Interior"}
 PASS_BLOCK_POSITIONS = {"T": "Offensive Tackle", "G": "Guard", "C": "Center"}
 
 # `volume` names the payload key of the count behind a rate (the numerator), which the Player
-# Card shows beside the rate. A metric without it (PRP, PBE, the neutral Pass Cov Percent) is a
-# composite or has no single count, so its Volume cell stays empty.
+# Card shows beside the rate. A metric without it (PRP, PBE) is a composite or has no single
+# count, so its Volume cell stays empty.
 PASS_RUSH_METRICS = {
     "Win Rate": {
         "unit": "%",
@@ -152,6 +152,7 @@ PASS_RUSH_METRICS = {
     # pass plays carries more of the pass defence.
     "Pass Cov Percent": {
         "unit": "%",
+        "volume": "Pass Cov Snaps",
         "higher_is_better": True,
         "neutral": True,
         "bonus": True,
@@ -161,6 +162,7 @@ PASS_RUSH_METRICS = {
     },
     "TPS Pass Cov Percent": {
         "unit": "%",
+        "volume": "TPS Pass Cov Snaps",
         "higher_is_better": True,
         "neutral": True,
         "bonus": True,

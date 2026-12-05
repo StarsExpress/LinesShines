@@ -166,7 +166,13 @@ def test_the_snap_columns_never_reach_the_record(sess):
 
     (record,) = _merge_rush(sess)
 
-    assert not any("snaps" in key.lower() and "PB" not in key for key in record)
+    hidden_snaps = {
+        "PR Snaps",
+        "Pass Play Snaps",
+        "TPS PR Snaps",
+        "TPS Pass Play Snaps",
+    }
+    assert not hidden_snaps & set(record)
 
 
 def test_identity_is_that_of_the_last_college_season(sess):

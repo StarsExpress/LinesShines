@@ -110,8 +110,8 @@ def test_every_section_with_a_volume_column_has_the_volume_and_rate_header_and_m
     assert sections["Metadata"]["volumes"] == []
     assert sections["Bonus Metrics"]["heads"] == ["", "Volume", "Rate", ""]
 
-    # Pass Cov Percent has no count, so it carries the dash; the Batted Pass rows show theirs.
-    assert sections["Bonus Metrics"]["volumes"] == ["–", "–", "106", "107"]
+    # Pass Cov Percent and TPS Pass Cov Percent now have counts; the Batted Pass rows follow.
+    assert sections["Bonus Metrics"]["volumes"] == ["106", "107", "108", "109"]
 
 
 def test_the_volume_is_never_a_ranked_chip_and_the_row_labels_stay_the_metrics(page):
