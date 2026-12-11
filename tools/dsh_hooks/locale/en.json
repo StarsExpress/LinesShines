@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "LinesShines hooks",
+    "description": "Runs the repository's Claude Code hooks (data-block, format and style checks, and the Stop gate) during DeepSeek Harness runs.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="LinesShines hooks">
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#0d1f17"/>
+  <path d="M20 40c0-8 6-14 14-14h6" fill="none" stroke="#f1ecdd" stroke-width="4" stroke-linecap="round"/>
+  <path d="M18 26l-4 8 9 1" fill="none" stroke="#f1ecdd" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M38 44l6-6 10 10" fill="none" stroke="#c8a44a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

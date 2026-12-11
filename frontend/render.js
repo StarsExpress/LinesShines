@@ -92,15 +92,33 @@ export function setLogoRelayoutGuard(v) {
   logoRelayoutGuard = v;
 }
 
+// The word that says what the axis means, taken from the metric's own flags rather than written
+// per metric, so a new metric inherits the right one: a neutral metric has no better end (Pass Cov
+// Percent describes the width of a player's job), a context metric is a harder assignment rather
+// than a better player (TPS Proportion %), and everything else measures how well the job is done.
+// "Better" is always the right or up end, because render() reverses an axis whose metric is
+// lower-is-better (xReversed/yReversed below), so the same word holds on both kinds of axis.
+function axisDirectionWord(meta) {
+  if (meta && meta.neutral === true) return "Higher";
+
+  if (meta && meta.context === true) return "Harder Task";
+
+  return "Better";
+}
+
 // Some metric display names (OL's "Allowed Pressure %", "TPS Allowed Havoc %")
 // already end in the unit symbol, since PFF's naming bakes it in — appending
 // " (%)" on top of that would duplicate it. DL names ("Win Rate", "Havoc Rate")
 // don't carry the unit, so they still need the suffix appended.
-export function axisTitle(metricName, meta) {
+// `axis` is "x" or "y": the same metric can sit on either one, and the direction of travel is
+// named in the axis's own words ("Right" or "Up"), so the sentence never points the wrong way.
+export function axisTitle(metricName, meta, axis) {
   const unit = meta && meta.unit ? meta.unit : "";
-  if (!unit) return metricName;
-  if (metricName.trimEnd().endsWith(unit)) return metricName;
-  return `${metricName} (${unit})`;
+  const nameWithUnit = !unit || metricName.trimEnd().endsWith(unit) ? metricName : `${metricName} (${unit})`;
+
+  const direction = axis === "y" ? "Up" : "Right";
+
+  return `${nameWithUnit}: ${axisDirectionWord(meta)} → ${direction}`;
 }
 
 // sizex/sizey for layout.images are in DATA units, not pixels, so logo size
@@ -515,13 +533,13 @@ export function render() {
     xaxis: {
       // Plotly 3.x requires title as {text: ...} — a bare string is
       // silently ignored (renders as an empty <g class="g-xtitle">).
-      title: { text: axisTitle(xKey, xMeta) },
+      title: { text: axisTitle(xKey, xMeta, "x") },
       gridcolor: "rgba(241,236,221,0.08)",
       zerolinecolor: "rgba(241,236,221,0.15)",
       ...axisRangeSettings(xRange, xReversed),
     },
     yaxis: {
-      title: { text: axisTitle(yKey, yMeta) },
+      title: { text: axisTitle(yKey, yMeta, "y") },
       gridcolor: "rgba(241,236,221,0.08)",
       zerolinecolor: "rgba(241,236,221,0.15)",
       ...axisRangeSettings(yRange, yReversed),
