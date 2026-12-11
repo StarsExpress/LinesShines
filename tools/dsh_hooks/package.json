@@ -1,0 +1,30 @@
+{
+  "name": "@local/lines-shines-hooks",
+  "version": "0.1.7",
+  "private": true,
+  "type": "module",
+  "description": "Runs the LinesShines Claude Code hooks during DeepSeek Harness runs.",
+  "exports": {
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "hooks.json",
+    "dispatch.py",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "cordis.patch.example.yml"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-hooks-claude-code": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-hook-protocol": "0.2.2-rc.5"
+  }
+}

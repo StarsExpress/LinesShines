@@ -1,0 +1,4 @@
+# Machine-specific or generated: the bundle needs it to install, git does not need it to build.
+cordis.patch.yml
+dist/
+events.jsonl

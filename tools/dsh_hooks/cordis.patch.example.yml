@@ -1,0 +1,9 @@
+# Copy to cordis.patch.yml and replace <REPO_ROOT> with this checkout's absolute path (the bundle's
+# `configPath` is read once when DSH starts, so a relative path would resolve against the launch
+# directory, which is not the repo).
+- insert:
+    - id: lines-shines-hooks
+      name: '@deepseek-ai/dsh-hooks-claude-code'
+      config:
+        configPath: '<REPO_ROOT>/tools/dsh_hooks/hooks.json'
+        projectDir: '<REPO_ROOT>'

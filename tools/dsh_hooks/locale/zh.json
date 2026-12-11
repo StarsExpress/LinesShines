@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "LinesShines hooks",
+    "description": "在 DeepSeek Harness 執行時跑這個 repo 的 Claude Code hooks：資料寫入阻擋、格式化與風格檢查，以及 Stop gate。",
+    "detail": "docs/DETAIL.md"
+  }
+}
