@@ -142,7 +142,50 @@ function measureFooterTextWidth(scale) {
 // appendix's font before calling. No hyphenation/mid-word breaking (none of
 // the note text has a single word anywhere near maxWidth, so plain
 // whole-word wrapping is enough).
-function wrapText(ctx, text, maxWidth) {
+// A formula note reads as an equation when it breaks after its last " / ": the numerator keeps a
+// line and the denominator starts the next, so no lone "100." is left hanging at the bottom (the
+// appendix wraps the long formula notes of the pass-block metrics otherwise). The slash break is
+// taken only when the part before it fills MIN_SLASH_BREAK_SHARE of the line, so a short left side
+// cannot become a stub line of its own.
+const MIN_SLASH_BREAK_SHARE = 0.4;
+
+function slashBreakOf(ctx, line, maxWidth) {
+  const slashIndex = line.lastIndexOf(" /");
+
+  if (slashIndex <= 0) return null;
+
+  const head = line.slice(0, slashIndex + 2);
+  const tail = line.slice(slashIndex + 2).trim();
+
+  if (!tail) return null;
+
+  if (ctx.measureText(head).width < maxWidth * MIN_SLASH_BREAK_SHARE) return null;
+
+  return { head, tail };
+}
+
+// One word alone on the last line reads like a typo; pull the previous line's last word down when it
+// still fits. Only a word moves, so no earlier line can overflow.
+function pullWidowDown(ctx, lines, maxWidth) {
+  if (lines.length < 2) return lines;
+
+  const lastIndex = lines.length - 1;
+  const lastWords = lines[lastIndex].split(" ");
+  const previousWords = lines[lastIndex - 1].split(" ");
+
+  if (lastWords.length > 1 || previousWords.length < 2) return lines;
+
+  const moved = `${previousWords[previousWords.length - 1]} ${lines[lastIndex]}`;
+
+  if (ctx.measureText(moved).width > maxWidth) return lines;
+
+  lines[lastIndex - 1] = previousWords.slice(0, -1).join(" ");
+  lines[lastIndex] = moved;
+
+  return lines;
+}
+
+export function wrapText(ctx, text, maxWidth) {
   const words = text.split(" ");
   const lines = [];
   let current = "";
@@ -150,16 +193,26 @@ function wrapText(ctx, text, maxWidth) {
   words.forEach((word) => {
     const attempt = current ? `${current} ${word}` : word;
 
-    if (current && ctx.measureText(attempt).width > maxWidth) {
-      lines.push(current);
-      current = word;
-    } else {
+    if (!current || ctx.measureText(attempt).width <= maxWidth) {
       current = attempt;
+      return;
     }
+
+    const slashBreak = slashBreakOf(ctx, current, maxWidth);
+
+    if (slashBreak) {
+      lines.push(slashBreak.head);
+      current = `${slashBreak.tail} ${word}`;
+      return;
+    }
+
+    lines.push(current);
+    current = word;
   });
 
   if (current) lines.push(current);
-  return lines;
+
+  return pullWidowDown(ctx, lines, maxWidth);
 }
 
 // Wraps every note in `notes` (in order) against the final canvas width,

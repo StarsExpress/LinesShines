@@ -6,6 +6,7 @@ import base64
 
 import pytest
 from conftest import RECORDS_READY_JS
+from config.metrics import TPS_PROPORTION_NOTE
 
 FRAME = [240, 237, 228]  # #f0ede4.
 BACKGROUND = [22, 48, 31]  # #16301f.
@@ -251,3 +252,51 @@ def test_the_chart_export_call_site_passes_the_credit_band_only():
 
     assert "creditBand: true" in call
     assert "frame" not in call and "notesDivider" not in call
+
+
+# The appendix wraps the long pass-block formula notes; a break at an arbitrary word left a lone "100."
+# hanging on the last line. wrapText() prefers the note's last " / " instead, and pulls one word down
+# when the last line would still be a single word.
+WRAP_AT_JS = """
+async ({ note, natural, fontPx }) => {
+  const c = await import('/chart-export.js');
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = `${fontPx}px Inter, sans-serif`;
+  const maxWidth = ctx.measureText(natural).width + 2;
+  const lines = c.wrapText(ctx, note, maxWidth);
+  return { lines, widths: lines.map((line) => ctx.measureText(line).width), maxWidth };
+}
+"""
+
+WIDOW_JS = """
+async ({ fontPx }) => {
+  const c = await import('/chart-export.js');
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = `${fontPx}px Inter, sans-serif`;
+  const maxWidth = ctx.measureText('alpha beta gamma delta').width + 2;
+  const lines = c.wrapText(ctx, 'alpha beta gamma delta epsilon', maxWidth);
+  return { lines, widths: lines.map((line) => ctx.measureText(line).width), maxWidth };
+}
+"""
+
+
+def test_a_formula_note_breaks_after_its_last_slash(page):
+    # A width wide enough for the whole numerator and the first words of the denominator: a plain
+    # word wrap would end the line at "Block", the slash rule ends it at "/" instead.
+    natural = "TPS Proportion % = TPS Non Spike Pass Block Snaps / Non Spike Pass Block"
+    head = "TPS Proportion % = TPS Non Spike Pass Block Snaps /"
+
+    result = page.evaluate(
+        WRAP_AT_JS, {"note": TPS_PROPORTION_NOTE, "natural": natural, "fontPx": 20}
+    )
+
+    assert result["lines"][0] == head, result["lines"]
+    assert result["lines"][1].startswith("Non "), result["lines"]
+    assert all(width <= result["maxWidth"] + 0.5 for width in result["widths"]), result
+
+
+def test_a_lone_word_on_the_last_line_pulls_the_previous_word_down(page):
+    result = page.evaluate(WIDOW_JS, {"fontPx": 20})
+
+    assert result["lines"] == ["alpha beta gamma", "delta epsilon"], result
+    assert all(width <= result["maxWidth"] + 0.5 for width in result["widths"]), result

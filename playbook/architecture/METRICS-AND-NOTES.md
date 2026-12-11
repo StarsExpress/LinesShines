@@ -163,4 +163,11 @@ the final canvas width before the canvas itself is created — same "measure fir
 to the chart's export too would draw the same text twice. **Every note is a bullet in every export:** the
 chart's annotations are prefixed "• " (replacing the old "ⓘ "), and the card appendix canvas strip draws a
 "•" in a bullet column (`APPENDIX_BULLET`/`APPENDIX_BULLET_INDENT`) with only a note's first line carrying
-it — wrapped continuation lines hang under the text, so one bullet = one note.
+it — wrapped continuation lines hang under the text, so one bullet = one note. A wrapped note prefers to break **after its last ` / `** (`chart-export.js`'s `wrapText()`): the
+pass-block formula notes are the ones long enough to wrap, and a word break left a lone `100.` on the
+last line, which reads like a typo. The slash only counts when the part before it fills at least 40% of
+the line (`MIN_SLASH_BREAK_SHARE`), so a short left side cannot become a stub line, and a last line that
+would still be a single word pulls the previous line's last word down when it fits. So
+`TPS Proportion % = TPS Non Spike Pass Block Snaps /` starts the denominator on the next line, and
+`PBE = 100 - (Sacks + 0.5 x (QB Hits + Hurries)) /` does the same; `tests/test_card_export_frame.py`
+pins both rules.
