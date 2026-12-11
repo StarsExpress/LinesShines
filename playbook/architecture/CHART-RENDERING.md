@@ -62,3 +62,15 @@ metric happened to be lower-is-better at the time. PBE/TPS PBE (see "Metric sema
 that assumption — they're higher-is-better despite being in the pass_block category — so each axis
 now reads its own metric's `higher_is_better` flag independently. Don't reintroduce a category-wide
 shortcut here; a category is allowed to mix directions.
+
+**The axis title says which way the reader is going** (`render.js`'s `axisTitle(metricName, meta,
+axis)`): the name plus its unit, a colon, the direction word, and the axis's own word — `TPS PBE:
+Better → Up`, `TPS Proportion %: Harder Task → Right`, `Pass Cov Percent (%): Higher → Right`. The word is
+derived, never stored per metric: `neutral` → "Higher" (Pass Cov Percent describes how wide a job is,
+so the axis makes no better-or-worse claim), `context` → "Harder Task" (TPS Proportion % measures the
+assignment; on 2022 + 2025 NFL guards, 110 player-seasons, the two move together about two-thirds of
+the time, 67% against a 50% chance baseline, p < 0.001), and everything else → "Better". "Better" is
+the right or up end even on a reversed axis, which is the point of saying it: before this the reversal
+of a lower-is-better axis was invisible, and the direction of a context or neutral metric was
+guesswork. Both axes carry it, and the PNG export inherits it because `Plotly.toImage()` redraws from
+the layout. `tests/js/axis_title.test.mjs` pins the words and the wiring.
