@@ -23,8 +23,8 @@ DEFAULT_THRESHOLDS: dict[str, int] = {
 # Key, which means current season, must be "renamed" when a new season comes.
 DYNAMIC_THRESHOLDS: dict[int, dict[str, int]] = {
     2026: {
-        "pass_rush": 150,  # Min PR Opp for pass rush filter.
-        "pass_block": 200,  # Min Non Spike PB Snaps for pass block filter.
+        "pass_rush": 170,  # Min PR Opp for pass rush filter.
+        "pass_block": 230,  # Min Non Spike PB Snaps for pass block filter.
     },
 }
 
