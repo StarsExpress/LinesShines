@@ -13,6 +13,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+# Identity columns read from every sheet. "Team" serializes as "team" and reads
+# into team_code; "Player Id" reads into player_id.
+IDENTITY_EXCEL_HEADERS = ("Team", "Player Id", "Player", "Abbr Name")
+
+# The OL-only share of pass block snaps that were true pass sets. It is never stored: the API
+# computes it from the two snap counts, so the season and Career payloads stay in step.
+TPS_PROPORTION_API_KEY = "TPS Proportion %"
+TPS_PROPORTION_DECIMALS = 1
+
 
 @dataclass(frozen=True)
 class DataColumn:
@@ -20,11 +29,6 @@ class DataColumn:
     attr: str  # Model attribute and ORM column name.
     api_key: str  # Key in the /api payload.
     kind: str  # "int", "float", or "complement" (stored as 100 - the Excel value).
-
-
-# Identity columns read from every sheet. "Team" serializes as "team" and reads
-# into team_code; "Player Id" reads into player_id.
-IDENTITY_EXCEL_HEADERS = ("Team", "Player Id", "Player", "Abbr Name")
 
 
 PASS_RUSH_DATA_COLUMNS = (
@@ -116,12 +120,6 @@ NCAAF_PASS_RUSH_SNAP_COLUMNS = (
         "int",
     ),
 )
-
-
-# The OL-only share of pass block snaps that were true pass sets. It is never stored: the API
-# computes it from the two snap counts, so the season and Career payloads stay in step.
-TPS_PROPORTION_API_KEY = "TPS Proportion %"
-TPS_PROPORTION_DECIMALS = 1
 
 
 def tps_proportion_pct(tps_snaps: int | None, snaps: int | None) -> float | None:

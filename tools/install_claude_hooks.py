@@ -6,7 +6,7 @@ path) into `~/.claude/settings.json`, so the hooks fire in every directory on th
 It touches only its own entries, so other hooks in the file are kept, and running it twice
 changes nothing the second time.
 
-Usage (from repo root, with the Python that has black and pytest installed):
+Usage (from repo root, with the Python that has black, pytest and blusher installed):
     python -m tools.install_claude_hooks
     python -m tools.install_claude_hooks --remove
     python -m tools.install_claude_hooks --settings-path /tmp/settings.json

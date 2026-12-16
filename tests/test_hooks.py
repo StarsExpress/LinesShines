@@ -238,51 +238,40 @@ def load_post_write_module(monkeypatch: pytest.MonkeyPatch):
     return module
 
 
-def test_post_write_style_check_reports_a_new_violation_and_names_the_file(
+def test_post_write_style_check_reports_a_finding_and_names_the_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
     post_write = load_post_write_module(monkeypatch)
     bad_file = tmp_path / "bad.py"
     bad_file.write_text("VALUE = 1\n", encoding="utf-8")
 
-    failures = post_write.style_failures(
-        bad_file, root=tmp_path, baseline_path=tmp_path / "none.json"
-    )
+    failures = post_write.style_failures(bad_file)
 
     assert len(failures) == 1
     assert "bad.py" in failures[0]
     assert "module-docstring" in failures[0]
-    assert "do not add them to tools/code_style_baseline.json" in failures[0]
 
 
-def test_post_write_style_check_is_silent_for_a_clean_file_and_for_a_baselined_violation(
+def test_post_write_style_check_is_silent_for_a_clean_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    from tools import check_code_style
-
     post_write = load_post_write_module(monkeypatch)
     clean_file = tmp_path / "clean.py"
     clean_file.write_text('"""Clean."""\n\nVALUE = 1\n', encoding="utf-8")
-    old_file = tmp_path / "old.py"
-    old_file.write_text("VALUE = 1\n", encoding="utf-8")
-    baseline_path = tmp_path / "baseline.json"
-    check_code_style.write_baseline(
-        check_code_style.check_files([old_file], root=tmp_path), baseline_path
-    )
 
-    assert post_write.style_failures(clean_file, tmp_path, baseline_path) == []
-    assert post_write.style_failures(old_file, tmp_path, baseline_path) == []
+    assert post_write.style_failures(clean_file) == []
 
 
-def test_post_write_style_check_leaves_node_modules_alone(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("folder", ["node_modules", "playbook", "sandbox"])
+def test_post_write_style_check_leaves_skipped_folders_alone(
+    folder: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
     post_write = load_post_write_module(monkeypatch)
-    vendored_file = tmp_path / "node_modules" / "package" / "tool.py"
-    vendored_file.parent.mkdir(parents=True)
-    vendored_file.write_text("VALUE = 1\n", encoding="utf-8")
+    skipped_file = tmp_path / folder / "package" / "tool.py"
+    skipped_file.parent.mkdir(parents=True)
+    skipped_file.write_text("VALUE = 1\n", encoding="utf-8")
 
-    assert post_write.style_failures(vendored_file, tmp_path, tmp_path / "x.json") == []
+    assert post_write.style_failures(skipped_file) == []
 
 
 def test_post_write_runs_the_style_check_only_after_black_passed(
@@ -413,7 +402,7 @@ def load_stop_gate_module(monkeypatch: pytest.MonkeyPatch):
         ("tests/js/percentiles.test.mjs", False),
         ("playbook/INVARIANTS.md", False),
         ("preprocessing/front_7.py", False),
-        ("tools/check_code_style.py", False),
+        ("pyproject.toml", False),
         ("README.md", False),
         ("mainly.py", False),
     ],

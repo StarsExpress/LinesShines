@@ -1,0 +1,15 @@
+# Settings for Blusher, the style, format and naming checker (see playbook/DECISIONS.md). This file carries
+# no [project] table on purpose: the app installs from requirements.txt and nothing is built from here.
+[tool.blusher]
+# The longest line today is 203 characters, so 210 keeps the rule from failing on old text; lower it as
+# long comments and strings are wrapped.
+line-length = 210
+# Only the one-letter names the checker used to allow: none.
+allowed-short-names = []
+extra-rules = ["dataframe-name"]
+exclude = ["playbook", "sandbox"]
+
+# A test takes pytest's fixture names and has no signature to hint.
+[[tool.blusher.overrides]]
+path = "tests/**"
+ignore = ["type-hints", "abbreviation", "constants-above-functions", "statement-wall"]

@@ -263,6 +263,42 @@ PASS_BLOCK_METRICS = {
 }
 
 
+# ---- Page texts and the Career merge behind each college category. ----------
+
+
+# The NFL page's text under the eyebrow; the college pages have their own below.
+DEFAULT_BYLINE = (
+    "\"No Line No Shine.\"<br /><br />"
+    "Infrastructure always starts everything, but quite often gets ignored<br />"
+    "thanks to its unadorned hard works and grit &amp; grind styles.<br /><br />"
+    "For all these under-appreciated. Let's explore 🗺️"
+)
+
+SEASON_BYLINE = (
+    "A place to let you trace paths for:<br />"
+    "• ⌛️The past of NFL professionals.<br />"
+    "• ⏳The present of college players."
+)
+
+CAREER_BYLINE = (
+    "NCAAF prospects VS. NFL alumni:<br />"
+    "🔬Draft evaluations powered by history as a benchmark."
+)
+
+NCAAF_SCOPE_SEGMENT = (
+    "&nbsp;&nbsp;·&nbsp;&nbsp;Scope: SEC, B1G, ACC, Big 12, Pac-12, MAC, Notre Dame"
+)
+
+# Career places each player by the conference of his last season, so one school can sit in two.
+CAREER_META_NOTE = (
+    "A school appears under each conference its players last played in, so for example, "
+    "<strong>Pac-12 UCLA ≠ B1G UCLA.</strong>"
+)
+
+# The Career merge behind each college category (see database/career_merge.py).
+CAREER_SPECS = {"pass_rush": PASS_RUSH_CAREER, "pass_block": PASS_BLOCK_CAREER}
+
+
 # ---- FastAPI app. -----------------------------------------------------------
 
 
@@ -520,10 +556,6 @@ NCAAF_API = _LeagueApi(
 )
 
 
-# The Career merge behind each college category (see database/career_merge.py).
-CAREER_SPECS = {"pass_rush": PASS_RUSH_CAREER, "pass_block": PASS_BLOCK_CAREER}
-
-
 def build_career_router(league: _LeagueApi) -> APIRouter:
     """Build /metadata, /pass_rush and /pass_block for the college Career page.
 
@@ -636,15 +668,6 @@ app.include_router(build_career_router(NCAAF_API), prefix="/api/ncaaf/career")
 # ---- Pages: one per league view, all served from frontend/index.html. -------
 
 
-# The NFL page's text under the eyebrow; the college pages have their own below.
-DEFAULT_BYLINE = (
-    "\"No Line No Shine.\"<br /><br />"
-    "Infrastructure always starts everything, but quite often gets ignored<br />"
-    "thanks to its unadorned hard works and grit &amp; grind styles.<br /><br />"
-    "For all these under-appreciated. Let's explore 🗺️"
-)
-
-
 @dataclass(frozen=True)
 class _Page:
     """One page of the site: its URL, the league it shows and its own texts."""
@@ -663,27 +686,6 @@ class _Page:
     meta_note: str = ""  # A last line of the meta band (HTML), "" for none.
     byline: str = DEFAULT_BYLINE  # The text under the eyebrow (HTML).
 
-
-SEASON_BYLINE = (
-    "A place to let you trace paths for:<br />"
-    "• ⌛️The past of NFL professionals.<br />"
-    "• ⏳The present of college players."
-)
-
-CAREER_BYLINE = (
-    "NCAAF prospects VS. NFL alumni:<br />"
-    "🔬Draft evaluations powered by history as a benchmark."
-)
-
-NCAAF_SCOPE_SEGMENT = (
-    "&nbsp;&nbsp;·&nbsp;&nbsp;Scope: SEC, B1G, ACC, Big 12, Pac-12, MAC, Notre Dame"
-)
-
-# Career places each player by the conference of his last season, so one school can sit in two.
-CAREER_META_NOTE = (
-    "A school appears under each conference its players last played in, so for example, "
-    "<strong>Pac-12 UCLA ≠ B1G UCLA.</strong>"
-)
 
 # The order is the order of the navigation buttons.
 PAGES = (

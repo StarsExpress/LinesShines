@@ -1,7 +1,7 @@
 """PostToolUse hook on Write and Edit: format what Claude just wrote, and note that the repo changed.
 
-A `.py` file goes through `black -S`, then through the code-style check (`tools/check_code_style.py`), which
-reports only violations that are new, so the old ones in `code_style_baseline.json` stay quiet. A
+A `.py` file goes through `black -S`, then through Blusher (`python -m blusher check <file>`, configured by
+`[tool.blusher]` in `pyproject.toml`), which reports every finding in the file. A
 `frontend/*.js` file goes through Prettier, then ESLint. Whatever the file, the change is noted in a marker
 file, with the path, so the Stop gate knows to run and which checks apply. A tool that fails or is missing exits with code 2, which shows message to Claude.
 """
@@ -23,14 +23,13 @@ from hook_common import (
     record_written_path,
 )
 
-# The checker lives in the repo, not next to this script, and the hook may run from any folder.
-sys.path.insert(0, str(REPO_ROOT))
-
-from tools import check_code_style  # noqa: E402
-
 FRONTEND_DIR = REPO_ROOT / "frontend"
 VENDOR_DIR = FRONTEND_DIR / "vendor"
 TOOL_TIMEOUT_SECONDS = 120
+
+# A single file named on the command line is checked even when `exclude` would skip it in a folder walk,
+# so the folders `[tool.blusher].exclude` and Blusher itself leave out are skipped here too.
+STYLE_SKIPPED_DIRECTORIES = {"node_modules", "playbook", "sandbox", ".venv", "venv"}
 
 
 def black_command() -> list[str]:
@@ -66,28 +65,27 @@ def is_formatted_javascript(file_path: Path) -> bool:
     )
 
 
-def style_failures(
-    file_path: Path, root: Path | None = None, baseline_path: Path | None = None
-) -> list[str]:
-    """The code-style violations in one Python file that the baseline does not list, as one message."""
+def style_failures(file_path: Path) -> list[str]:
+    """The Blusher findings in one Python file, as one message."""
     try:
-        violations = check_code_style.check_files([file_path], root=root)
+        relative_path = file_path.relative_to(REPO_ROOT)
 
-    except (OSError, SyntaxError, ValueError) as error:
-        return [f"the code-style check could not read {file_path.name}: {error}"]
+    except ValueError:
+        relative_path = file_path
 
-    new_violations, _ = check_code_style.split_by_baseline(
-        violations, check_code_style.load_baseline(baseline_path)
-    )
-
-    if not new_violations:
+    if STYLE_SKIPPED_DIRECTORIES.intersection(relative_path.parts):
         return []
 
-    listing = "\n".join(violation.render() for violation in new_violations)
+    passed, output = run_tool(
+        [sys.executable, "-m", "blusher", "check", str(file_path)]
+    )
+
+    if passed:
+        return []
 
     return [
-        f"the code-style check found new violations in {file_path.name}:\n{listing}\n"
-        "Fix them in the code; do not add them to tools/code_style_baseline.json."
+        f"Blusher found problems in {file_path.name}:\n{output}\n"
+        "Fix them in the code. If Blusher is missing, run pip install -r requirements-dev.txt."
     ]
 
 
