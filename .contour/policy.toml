@@ -1,0 +1,41 @@
+# Contour policy for LinesShines: how this repository wants version control done.
+# `contour check` validates this file; the `contour` skill explains how to apply it.
+
+contour = 1
+
+# Work happens on the two long-lived branches, one per league. The three version branches are records.
+[branch]
+default = "main"
+side = "long-lived"
+long_lived = ["nfl-dev", "ncaaf-dev"]
+snapshots = ["v0-beginning", "v1-productization", "v2-traces"]
+
+# Commit subjects are free-form sentences ("Updated to NFL 2026 Week 14."); a body is optional.
+[commits]
+format = "free"
+body_required = []
+allow_direct_to_default = false
+allow_pr_to_default = true
+
+# A change lands on `main` as a merge commit made on GitHub. An agent stops at a ready pull request and merges only the one the owner names and asks for.
+[merges]
+method = "merge"
+where = "github"
+message_subject = "Merged PR #{pr_number} to {target}."
+agent_may_merge = "on_request"
+
+# A pull request is titled "<type>: <sentence>." (feat, fix, refactor) and its body groups bullets under topic headings,
+# so there is no fixed section list.
+[prs]
+title = "free"
+body_sections = []
+
+# Every subject and pull-request title ends with a period.
+[add_period]
+commit_subject = "require"
+merge_subject = "require"
+pr_title = "require"
+
+# `main` re-enters the long-lived branch by fast-forward right after a merge.
+[sync]
+after_merge = "fast-forward"
