@@ -388,6 +388,7 @@ def test_a_college_workbook_without_a_franchise_id_stops_the_run(tmp_path):
     broken_df = pd.read_excel(path).drop(columns=["Franchise Id"])
     with pd.ExcelWriter(path, engine="openpyxl") as writer:
         broken_df.to_excel(writer, sheet_name="T", index=False)
+
     sess = _fresh_session()
 
     with pytest.raises(ValueError, match="Franchise Id"):
@@ -512,6 +513,7 @@ def test_without_a_league_the_career_members_are_rebuilt_after_the_nfl_load(
             league,
             lambda sess, league=league: events.append(league.value),
         )
+
     monkeypatch.setattr(
         db_ingestion, "rebuild_all_career_members", lambda sess: events.append("career")
     )

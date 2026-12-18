@@ -73,6 +73,7 @@ def test_a_traded_lineman_moves_to_the_new_team(session_factory):
 
     with session_factory() as sess:
         row = sess.execute(select(NFLPassBlockStat)).scalar_one()
+
     assert row.team_code == "MIN"
 
 

@@ -277,6 +277,7 @@ def live_server_url(seeded_db):
     for _ in range(100):
         if server.started:
             break
+
         time.sleep(0.05)
 
     yield f"http://127.0.0.1:{port}"

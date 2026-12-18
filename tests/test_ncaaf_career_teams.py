@@ -134,6 +134,7 @@ def _select_only(page, *keys):
     page.click("#teams-select-none")
     for key in keys:
         page.check(_box(key))
+
     _open_teams(page)
 
 

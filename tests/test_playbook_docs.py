@@ -70,6 +70,7 @@ def test_every_document_has_a_test_script():
     expected = {_expected_doc_name(script) for script in _scripts()}
     if (TESTS_DIR / "js").is_dir():
         expected.add(JS_TESTS_DOC)
+
     orphans = [doc.name for doc in _docs() if doc.name not in expected]
 
     assert not orphans, (

@@ -81,6 +81,7 @@ def league_folders(tmp_path, monkeypatch):
     for folder in paths.values():
         for category, _, _ in CASES:
             (tmp_path / folder / category).mkdir(parents=True)
+
     return paths
 
 
@@ -176,6 +177,7 @@ def test_an_error_in_one_csv_is_printed_and_the_rest_still_run(monkeypatch, caps
     def front_7(league, season):
         if season == 2025:
             raise ValueError("ncaaf 2025: the CSV lacks the columns ['PR Opp']")
+
         done.append(("front_7", season))
 
     def offensive_line(league, season):
@@ -501,6 +503,7 @@ def test_without_seasons_an_error_in_one_csv_does_not_stop_the_rest(
     def front_7(league, season):
         if season == 2024:
             raise ValueError("bad csv")
+
         done.append(season)
 
     monkeypatch.setattr("preprocessing.front_7.preprocess_front_7", front_7)
