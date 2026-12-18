@@ -12,9 +12,7 @@ import re
 from hook_common import block, command_concerns_repo, read_event
 
 # A forbidden program name, not part of a longer word, path piece or option (`.railway`, `psql-client`).
-FORBIDDEN_PROGRAM_PATTERN = re.compile(
-    r"(?<![\w.\-])(railway|psql|pkill)(?![\w\-])"
-)
+FORBIDDEN_PROGRAM_PATTERN = re.compile(r"(?<![\w.\-])(railway|psql|pkill)(?![\w\-])")
 
 # The whole command must be this and nothing else: quoted pattern without shell operators inside.
 ALLOWED_PKILL_PATTERN = re.compile(
