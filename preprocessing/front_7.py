@@ -85,6 +85,7 @@ def preprocess_front_7(league: League, season: int) -> None:
             positional_df["Pass Cov Snaps"] = (
                 positional_df["Snap Counts Pass Play"] - positional_df["PR Snaps"]
             )
+
         if (
             "TPS Snap Counts Pass Play" in positional_df.columns
             and "TPS PR Snaps" in positional_df.columns

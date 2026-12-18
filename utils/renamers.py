@@ -5,6 +5,7 @@ def shorten_first_name(player_name: str) -> str:
     names_components = player_name.split(" ")
     if "." not in names_components[0]:  # First name isn't already shortened.
         names_components[0] = names_components[0][0] + "."
+
     return " ".join(names_components)
 
 
@@ -44,6 +45,7 @@ def rename_pass_rush_columns(columns: list[str]) -> list[str]:
             renamed_col = renamed_col.replace("Pass Rush Win Rate", "Win Rate")
 
         renamed_cols.append(renamed_col.replace("True Pass Set", "TPS"))
+
     return renamed_cols
 
 
@@ -74,4 +76,5 @@ def rename_pass_block_columns(columns: list[str]) -> list[str]:
             )
 
         renamed_cols.append(renamed_col.replace("True Pass Set", "TPS"))
+
     return renamed_cols

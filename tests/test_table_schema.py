@@ -95,6 +95,7 @@ def test_a_changed_table_is_dropped_and_the_others_are_kept(engine, tmp_path):
             )
         )
         connection.execute(text("DROP TABLE nfl_pass_block_stats"))
+
     _make_old_pass_block_table(engine)
 
     db_ingestion.rebuild_changed_tables(League.NFL, tmp_path, None)
