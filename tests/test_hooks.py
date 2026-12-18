@@ -84,15 +84,14 @@ def state_dir(tmp_path: Path) -> Path:
 @pytest.mark.parametrize(
     "command",
     [
-        "git status",
-        "cd /somewhere && git log",
-        'bash -c "git diff"',
-        "ls | git apply",
-        "/usr/bin/git status",
+        "cd /somewhere && railway logs",
+        'bash -c "psql -c select"',
+        "ls | psql",
+        "/usr/bin/railway up",
         "railway up",
         "psql $DATABASE_URL",
         "pkill python",
-        PKILL_COMMAND + "; git status",
+        PKILL_COMMAND + "; ls",
         PKILL_COMMAND + " && echo done",
         PKILL_COMMAND + " | cat",
         'pkill -f "uvicorn main:app $(whoami)"',
@@ -110,6 +109,9 @@ def test_bash_hook_blocks_forbidden_programs_in_the_repo(command: str, state_dir
     [
         "pytest -v",
         "black -S .",
+        "git status",
+        "git commit -m 'Updated to NFL 2026 Week 14.'",
+        "cd /somewhere && git log",
         "cat .gitignore",
         "ls .github/workflows",
         "cat .git/config",
@@ -128,7 +130,7 @@ def test_bash_hook_lets_ordinary_commands_and_the_one_pkill_through(
 
 
 def test_bash_hook_catches_a_cd_by_folder_name_from_the_parent_folder(state_dir: Path):
-    command = f"cd {REPO_ROOT.name} && git status"
+    command = f"cd {REPO_ROOT.name} && railway up"
 
     result = run_hook("pre_bash.py", bash_event(command, REPO_ROOT.parent), state_dir)
 
@@ -136,7 +138,7 @@ def test_bash_hook_catches_a_cd_by_folder_name_from_the_parent_folder(state_dir:
 
 
 def test_bash_hook_leaves_other_projects_alone(tmp_path: Path, state_dir: Path):
-    result = run_hook("pre_bash.py", bash_event("git status", tmp_path), state_dir)
+    result = run_hook("pre_bash.py", bash_event("railway up", tmp_path), state_dir)
 
     assert result.returncode == 0
     assert result.stderr == ""
@@ -1041,7 +1043,7 @@ def test_session_start_prints_the_working_rules(
     )
 
     assert result.returncode == 0
-    assert "Never run git commands" in result.stdout
+    assert "the owner reviews and merges" in result.stdout
     assert "playbook/next_steps/" in result.stdout
     assert "## Invariants" not in result.stdout
     assert len(result.stdout) < 10_000

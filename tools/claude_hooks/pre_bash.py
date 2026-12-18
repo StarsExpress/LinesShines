@@ -1,7 +1,7 @@
-"""PreToolUse hook on Bash: never run git, railway, psql or pkill (the owner does).
+"""PreToolUse hook on Bash: never run railway, psql or pkill (the owner does).
 
-The command text is searched, not only its first word, so `cd x && git status` and
-`bash -c "git ..."` are caught too. One `pkill` is let through, the one the project
+The command text is searched, not only its first word, so `cd x && railway up` and
+`bash -c "psql ..."` are caught too. One `pkill` is let through, the one the project
 allows to stop its dev server; chaining anything after it blocks it again.
 """
 
@@ -11,9 +11,9 @@ import re
 
 from hook_common import block, command_concerns_repo, read_event
 
-# A forbidden program name, not part of a longer word, path piece or option (`.gitignore`, `.github`, `git-lfs`).
+# A forbidden program name, not part of a longer word, path piece or option (`.railway`, `psql-client`).
 FORBIDDEN_PROGRAM_PATTERN = re.compile(
-    r"(?<![\w.\-])(git|railway|psql|pkill)(?![\w\-])"
+    r"(?<![\w.\-])(railway|psql|pkill)(?![\w\-])"
 )
 
 # The whole command must be this and nothing else: quoted pattern without shell operators inside.
@@ -23,7 +23,7 @@ ALLOWED_PKILL_PATTERN = re.compile(
 
 BLOCK_MESSAGE = (
     "Blocked by the LinesShines hook: '{program}' is not run by Claude. "
-    "The owner does all git, Railway and database work (playbook/INVARIANTS.md, Working rules). "
+    "The owner does all Railway and database work (playbook/INVARIANTS.md, Working rules). "
     "Do not reword the command to get around this; say what you wanted to learn and ask the owner."
 )
 
