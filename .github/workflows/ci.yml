@@ -28,8 +28,7 @@ jobs:
         run: pytest -m "not browser" -v
 
   # Version control policy (`.contour/policy.toml`): judges only what the pull request adds, and reads the policy from the base
-  # commit, so a branch cannot relax the rule it is judged by. Add `--strict` once the pull request that adds the policy has
-  # merged: that one pull request is judged by its own policy with a warning, and `--strict` would fail on the warning.
+  # commit, so a branch cannot relax the rule it is judged by. `--strict` makes a warning fail the check too.
   contour:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -51,8 +50,8 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.head_ref }}
         run: |
-          contour check --policy-ref "$BASE_SHA" --commit "$BASE_SHA..$HEAD_SHA"
-          contour check --policy-ref "$BASE_SHA" --branch "$HEAD_REF"
+          contour check --strict --policy-ref "$BASE_SHA" --commit "$BASE_SHA..$HEAD_SHA"
+          contour check --strict --policy-ref "$BASE_SHA" --branch "$HEAD_REF"
 
   # Playwright tests (tests marked `browser` by tests/conftest.py), on pull requests only, in parallel shards:
   # each job asks `tools.browser_shards` for its own share of the test files (same dealing on every job, so
