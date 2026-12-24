@@ -16,6 +16,7 @@ format = "free"
 body_required = []
 allow_direct_to_default = false
 allow_pr_to_default = true
+agent_coauthor = "forbid"
 
 # A change lands on `main` as a merge commit made on GitHub. An agent stops at a ready pull request and merges only the one the owner names and asks for.
 [merges]
@@ -23,12 +24,17 @@ method = "merge"
 where = "github"
 message_subject = "Merged PR #{pr_number} to {target}."
 agent_may_merge = "on_request"
+agent_coauthor = "forbid"
 
 # A pull request is titled "<type>: <sentence>." (feat, fix, refactor) and its body groups bullets under topic headings,
 # so there is no fixed section list.
 [prs]
 title = "free"
 body_sections = []
+# An agent addresses review findings without being asked, one fix-and-push step per request.
+agent_may_address_review = "always"
+single_attempted_address_max_steps = 1
+agent_coauthor = "forbid"
 
 # Every subject and pull-request title ends with a period.
 [add_period]
