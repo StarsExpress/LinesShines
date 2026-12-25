@@ -88,7 +88,7 @@ jobs:
             Do not state a verdict; the workflow computes it from the grades.
           claude_args: |
             --model claude-sonnet-5-6
-            --max-turns 20
+            --max-turns 50
             --tools "Read"
             --permission-mode dontAsk
             --disallowedTools "mcp__*,Read(./.git/**),Read(//proc/**)"
@@ -134,18 +134,27 @@ jobs:
               (.severity == "blocking" or .severity == "non-blocking") and (.body | type == "string"));
             length == 1 and (.[0] | (.findings | ok) and (.unchecked | ok))
           ' >/dev/null 2>&1; then
-            REVIEW=$(printf '%s' "$STRUCTURED" | jq -r --arg truncated "$TRUNCATED" '
+            # `trim` leaves out the non-blocking entries, so that a long review keeps every blocking one.
+            render() {
+              printf '%s' "$STRUCTURED" | jq -r --arg truncated "$TRUNCATED" --arg trim "$1" '
               def items($s): [.[] | select(.severity == $s) | "- " + (.body | gsub("\n"; "\n  "))]
-                | if length == 0 then "- None." else join("\n") end;
+                | if length == 0 then "- None."
+                  elif $trim == "true" and $s == "non-blocking" then "- \(length) left out to fit the comment size limit."
+                  else join("\n") end;
               def section: "#### Blocking\n\(items("blocking"))\n#### Non-blocking\n\(items("non-blocking"))";
               ([.unchecked[] | select(.severity == "blocking")] | length) as $open
               | (if any(.findings[]; .severity == "blocking") then "blocking"
-                 elif $open > 0 then "unverified" else "non-blocking" end) as $verdict
+                 elif $open > 0 or $truncated == "true" then "unverified" else "non-blocking" end) as $verdict
               | ([if $open > 0 then "\($open) blocking item\(if $open > 1 then "s" else "" end) unverified" else empty end,
                   if $truncated == "true" then "partial: the diff was truncated" else empty end]
                  | if length == 0 then "" else " (" + join("; ") + ")" end) as $notes
               | "### Verdict\n**\($verdict)**\($notes)\n\n### Checked\n\(.findings | section)\n\n### Not checked\n\(.unchecked | section)"
-            ' 2>/dev/null || true)
+              ' 2>/dev/null || true
+            }
+            REVIEW=$(render false)
+            if [ "$(printf '%s' "$REVIEW" | wc -c)" -ge 64000 ]; then
+              REVIEW=$(render true)
+            fi
           fi
 
           REASON=''
