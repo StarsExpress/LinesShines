@@ -31,6 +31,8 @@ agent_coauthor = "forbid"
 [prs]
 title = "free"
 body_sections = []
+# A pull request opens ready for review, never as a draft.
+draft = "forbid"
 # An agent addresses review findings without being asked, one fix-and-push step per request.
 agent_may_address_review = "always"
 single_attempted_address_max_steps = 1
