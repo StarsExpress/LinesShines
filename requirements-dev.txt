@@ -5,4 +5,4 @@ black==26.5.1
 matplotlib>=3.8,<4.0  # Build-time only — utils/render_metric_formulas.py. Never imported at runtime.
 playwright>=1.40  # Browser tests only (tests/test_*popover*.py etc.); needs `playwright install chromium`, skips otherwise.
 blusher @ https://github.com/StarsExpress/Blusher/archive/refs/tags/v1.1.0.zip  # Style, format and naming checks (tests/test_blusher.py and the PostToolUse hook); the tag moves only when the owner decides.
-contour @ https://github.com/StarsExpress/Contour/archive/refs/tags/v1.3.1.zip  # Version control policy checks (`contour check`, settings in .contour/policy.toml, the CI `contour` job; needs Python 3.11+); the tag moves only when the owner decides.
+contour @ https://github.com/StarsExpress/Contour/archive/refs/tags/v1.4.0.zip  # Version control policy checks (`contour check`, settings in .contour/policy.toml, the CI `contour` job; needs Python 3.11+); the tag moves only when the owner decides.
