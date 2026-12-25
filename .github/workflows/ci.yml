@@ -42,7 +42,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install Contour
-        run: pip install "contour @ https://github.com/StarsExpress/Contour/archive/refs/tags/v1.3.0.zip"
+        run: pip install "contour @ https://github.com/StarsExpress/Contour/archive/refs/tags/v1.3.1.zip"
 
       - name: Check the pull request's commits and branch
         env:
